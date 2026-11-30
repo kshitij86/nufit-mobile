@@ -19,7 +19,8 @@ export type RootStackParamList = {
   Measure: undefined;
   MeasureDone: undefined;
   Mood: undefined;
-  MainTabs: undefined;
+  /** Optionally opens a given tab, e.g. `{ screen: "Today" }`. */
+  MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   Player: { sessionId: string };
   /** One exercise's clip, opened from a workout's list. */
   ExercisePlayer: { name: string; cue: string; video: StepVideo };

@@ -105,6 +105,11 @@ export default function Profile() {
       screen: "Questionnaire",
     },
     {
+      label: "Recent investigations",
+      meta: !questionnaire ? "" : questionnaire.reports.length === 0 ? "Add PDFs" : `${questionnaire.reports.length} PDF${questionnaire.reports.length === 1 ? "" : "s"}`,
+      screen: "Investigations",
+    },
+    {
       label: "Measurements",
       meta: measurementCount === undefined ? "" : measurementCount === 0 ? "None yet" : `${measurementCount} logged`,
       screen: "Measure",

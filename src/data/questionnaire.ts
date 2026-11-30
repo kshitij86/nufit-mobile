@@ -41,6 +41,7 @@ export type Field =
   | { type: "heightWeight"; field: "heightWeight"; when?: (c: Ctx) => boolean; label?: string }
   | { type: "meals"; field: "meals"; when?: (c: Ctx) => boolean; label?: string }
   | { type: "photos"; field: "photos"; when?: (c: Ctx) => boolean; label?: string }
+  | { type: "reports"; field: "reports"; when?: (c: Ctx) => boolean; label?: string }
   | { type: "notice"; field: "notice"; text: string; tone?: "info" | "warn"; when?: (c: Ctx) => boolean; label?: string };
 
 export interface Section {
@@ -336,6 +337,13 @@ export const steps: Step[] = [
       { type: "text", field: "surgeryProcedure", label: "Which procedure", placeholder: "Knee arthroscopy…", when: (c) => c.a.hadSurgery === true },
       { type: "text", field: "surgeryWhen", label: "When", placeholder: "March 2021", when: (c) => c.a.hadSurgery === true },
     ],
+  },
+  {
+    key: "investigations",
+    section: "health",
+    heading: () => "Any recent investigations?",
+    help: "Optional. Add reports from the last few months as PDFs: up to 3 in all, each under 100 MB. Only Dr. Kanika's team sees them.",
+    fields: [{ type: "reports", field: "reports" }],
   },
   {
     key: "family",

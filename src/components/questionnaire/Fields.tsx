@@ -5,7 +5,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../theme/colors";
 import { Body, Card } from "../Primitives";
 import { Ctx, Field, Option, fieldLabel, getPath } from "../../data/questionnaire";
-import { MEAL_SLOTS, MealEntry, Photo, PhotoView, uploadPhoto } from "../../services/questionnaire";
+import { InvestigationReport, MEAL_SLOTS, MealEntry, Photo, PhotoView, uploadPhoto } from "../../services/questionnaire";
+import InvestigationReports from "../InvestigationReports";
 import { userMessage } from "../../services/http";
 import { bmiLabel, computeBmi } from "../../utils/format";
 import { decimalInput, wholeNumberInput } from "../../utils/numericInput";
@@ -35,11 +36,16 @@ export function FieldView({
   ctx,
   set,
   photos,
+  reports = [],
+  onUploading,
 }: {
   field: Field;
   ctx: Ctx;
   set: (path: string, value: unknown) => void;
   photos: Photo[];
+  reports?: InvestigationReport[];
+  /** Told when a file upload starts and ends, so the screen can hold the member here meanwhile. */
+  onUploading?: (busy: boolean) => void;
 }) {
   const label = fieldLabel(field, ctx);
   const value = getPath(ctx.a, field.field);
@@ -152,6 +158,9 @@ export function FieldView({
       break;
     case "photos":
       body = <Photos photos={photos} />;
+      break;
+    case "reports":
+      body = <InvestigationReports reports={reports} onUploading={onUploading} mode="questionnaire" />;
       break;
     case "notice":
       body = (

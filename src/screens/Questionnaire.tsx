@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Text, View } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { Alert, Text, View } from "react-native";
+import { useNavigation, usePreventRemove } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../theme/colors";
 import ScreenScaffold from "../components/ScreenScaffold";
@@ -24,6 +24,9 @@ import { userMessage } from "../services/http";
 import { useAuth } from "../state/Auth";
 import { useAppState } from "../state/AppState";
 import { RootNav } from "../navigation/types";
+
+/** Steps whose answers are uploaded files, not form answers: never "fresh", not counted in the recap. */
+const UPLOAD_STEPS = ["photos", "investigations"];
 
 /** Bought programme → the "Need program for" answer we start from. */
 const NEED_FOR_PROGRAMME: Record<string, { need: ProgramNeed; detail?: string }> = {
@@ -93,7 +96,7 @@ function Form({ initial }: { initial: QuestionnaireState }) {
   // Resume at the first step with nothing answered yet.
   const [stepKey, setStepKey] = useState<string>(() => {
     if (editing) return list[0].key;
-    const fresh = list.find((s) => s.key !== "photos" && visibleFields(s, ctx).every((f) => isBlank(getPath(answers, f.field))));
+    const fresh = list.find((s) => !UPLOAD_STEPS.includes(s.key) && visibleFields(s, ctx).every((f) => isBlank(getPath(answers, f.field))));
     return (fresh ?? list[list.length - 1]).key;
   });
   const index = Math.max(0, list.findIndex((s) => s.key === stepKey));
@@ -108,21 +111,44 @@ function Form({ initial }: { initial: QuestionnaireState }) {
     if (autoAdvance.current) clearTimeout(autoAdvance.current);
   }, []);
 
+  // Re-read after every upload, so going back to the photo step shows what was saved.
+  const photos = initial.photos;
+  const reports = initial.reports;
+  // A PDF upload in progress keeps the member on this screen until it finishes.
+  const [uploading, setUploading] = useState(false);
+  usePreventRemove(uploading, () => Alert.alert("Uploading…", "Please wait for your PDF to finish uploading."));
   const missing = (step.required ?? []).filter((f) => isBlank(getPath(answers, f)));
-  const answeredHere = fields.some((f) => f.type === "photos" ? initial.photos.length > 0 : !isBlank(getPath(answers, f.field)));
+  // Composite fields store their answers under other keys than their own `field`.
+  const answeredHere = fields.some((f) =>
+    f.type === "photos"
+      ? photos.length > 0
+      : f.type === "reports"
+        ? reports.length > 0
+        : f.type === "heightWeight"
+        ? answers.heightCm != null || answers.weightKg != null
+        : f.type !== "notice" && !isBlank(getPath(answers, f.field))
+  );
 
+  // The last step save still in flight. Sending waits for it: a save that lands after the send
+  // writes the member back over it, un-sending the questionnaire.
+  const pendingSave = useRef<Promise<unknown> | null>(null);
   const save = (a: QuestionnaireAnswers) => {
     setSaving("saving");
-    saveQuestionnaire(a).then(
+    const request = saveQuestionnaire(a).then(
       () => setSaving("saved"),
       () => setSaving("failed")
     );
+    pendingSave.current = request;
+    void request.finally(() => {
+      if (pendingSave.current === request) pendingSave.current = null;
+    });
   };
 
   const goTo = (i: number) => setStepKey(list[Math.min(Math.max(i, 0), list.length - 1)].key);
 
   const next = async (a = answers) => {
     if (autoAdvance.current) clearTimeout(autoAdvance.current);
+    if (uploading) return;
     if (!isLast) {
       save(a);
       // Recompute against the latest answers: a choice on this step can add or remove later steps.
@@ -133,6 +159,7 @@ function Form({ initial }: { initial: QuestionnaireState }) {
     }
     setSubmitting(true);
     try {
+      if (pendingSave.current) await pendingSave.current;
       await submitQuestionnaire(a);
     } catch (e) {
       toast.show(userMessage(e));
@@ -141,13 +168,16 @@ function Form({ initial }: { initial: QuestionnaireState }) {
     }
     if (a.sex) update({ gender: a.sex });
     toast.show(editing ? "Your answers are updated" : "Sent to Dr. Kanika. Thank you!");
-    if (editing) {
+    if (editing && navigation.canGoBack()) {
+      // Opened from Profile: back to it.
       setSubmitting(false);
-      if (navigation.canGoBack()) navigation.goBack();
+      navigation.goBack();
     } else {
-      // Submitting swaps the questionnaire navigator for the app, which opens on measuring
-      // for weight-management goals.
-      update({ afterQuestionnaire: isWeightManagement(a) ? "Measure" : "MainTabs" });
+      // Sending swaps the questionnaire navigator for the app, which opens on Today: it says the
+      // plan is being prepared (and, for weight goals, offers the first measurements). This is
+      // also the way out when there's nothing to go back to, which is the questionnaire navigator
+      // even if this screen already saw the questionnaire as sent.
+      update({ afterQuestionnaire: "MainTabs" });
     }
   };
 
@@ -172,7 +202,9 @@ function Form({ initial }: { initial: QuestionnaireState }) {
       header={
         <View style={{ gap: 12 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            {index > 0 || editing ? (
+            {uploading ? (
+              <View style={{ width: 38 }} />
+            ) : index > 0 || editing ? (
               <BackButton onPress={() => (index > 0 ? goTo(index - 1) : navigation.goBack())} />
             ) : (
               <View style={{ width: 38 }} />
@@ -201,6 +233,11 @@ function Form({ initial }: { initial: QuestionnaireState }) {
       }
       footer={
         <View style={{ gap: 8 }}>
+          {uploading && (
+            <Text style={{ textAlign: "center", fontFamily: "Nunito_600SemiBold", fontSize: 12, color: colors.muted }}>
+              Please wait while your PDF uploads
+            </Text>
+          )}
           {missing.length > 0 && (
             <Text style={{ textAlign: "center", fontFamily: "Nunito_600SemiBold", fontSize: 12, color: colors.muted }}>
               {"This one's needed to write your plan"}
@@ -210,7 +247,7 @@ function Form({ initial }: { initial: QuestionnaireState }) {
             label={isLast ? (editing ? "Save changes" : "Send to Dr. Kanika") : answeredHere || missing.length ? "Continue" : "Skip for now"}
             variant={!isLast && !answeredHere && !missing.length ? "secondary" : "primary"}
             glow={isLast || answeredHere}
-            disabled={missing.length > 0}
+            disabled={missing.length > 0 || uploading}
             loading={submitting}
             onPress={() => void next()}
           />
@@ -231,7 +268,7 @@ function Form({ initial }: { initial: QuestionnaireState }) {
       <Heading size={23}>{step.heading(ctx)}</Heading>
       {step.help ? <Body style={{ marginTop: 8, marginBottom: 20 }}>{step.help}</Body> : <View style={{ height: 20 }} />}
       {fields.map((f, i) => (
-        <FieldView key={`${step.key}-${f.field}-${i}`} field={f} ctx={ctx} set={set} photos={initial.photos} />
+        <FieldView key={`${step.key}-${f.field}-${i}`} field={f} ctx={ctx} set={set} photos={photos} reports={reports} onUploading={setUploading} />
       ))}
       {isLast && !editing && <Recap steps={list} ctx={ctx} />}
     </ScreenScaffold>
@@ -240,7 +277,7 @@ function Form({ initial }: { initial: QuestionnaireState }) {
 
 /** Shown on the last screen: how much was answered, so a member can go back before sending. */
 function Recap({ steps, ctx }: { steps: Step[]; ctx: Ctx }) {
-  const answerable = steps.filter((s) => s.key !== "photos");
+  const answerable = steps.filter((s) => !UPLOAD_STEPS.includes(s.key));
   const answered = answerable.filter((s) => visibleFields(s, ctx).some((f) => !isBlank(getPath(ctx.a, f.field)))).length;
   return (
     <View style={{ marginTop: 4, backgroundColor: colors.card, borderRadius: 16, padding: 16, flexDirection: "row", gap: 12, alignItems: "center" }}>

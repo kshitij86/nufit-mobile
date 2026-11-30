@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { loadSession, logIn, logInWithOtp, logOut, onSessionExpired, register } from "../services/session";
 import { CurrentUser, fetchCurrentUser } from "../services/user";
 import { unregisterDevice } from "../services/devices";
-import { userMessage } from "../services/http";
+import { ApiError, userMessage } from "../services/http";
 import { RegisterRequest } from "../utils/registration";
 
 type AuthStatus = "loading" | "signedOut" | "signedIn";
@@ -31,6 +31,21 @@ export class AccountCreatedError extends Error {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// Staff and members share /auth/login; the API answers a staff token on member routes with 403.
+const isStaffAccount = (e: unknown) => e instanceof ApiError && e.status === 403;
+
+// Keeps clinic team accounts out of the app: signs straight back out and rejects with the
+// server's message. Other profile errors don't block sign-in; the profile screen shows them.
+async function ensureMemberAccount() {
+  try {
+    await fetchCurrentUser();
+  } catch (e) {
+    if (!isStaffAccount(e)) return;
+    await logOut();
+    throw e;
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<CurrentUser | null>(null);
@@ -54,7 +69,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let active = true;
     fetchCurrentUser()
       .then((u) => active && setUser(u))
-      .catch((e) => active && setUserError(userMessage(e)));
+      .catch((e) => {
+        if (!active) return;
+        // A staff session saved by an older build: end it rather than show an empty app.
+        if (isStaffAccount(e)) logOut().finally(() => active && setStatus("signedOut"));
+        else setUserError(userMessage(e));
+      });
     // Forget the profile on sign-out, and show the loading state again on a retry.
     return () => {
       active = false;
@@ -67,11 +87,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = useCallback(async (email: string, password: string) => {
     await logIn(email, password);
+    await ensureMemberAccount();
     setStatus("signedIn");
   }, []);
 
   const signInWithOtp = useCallback(async (phoneNumber: string, otp: string) => {
     await logInWithOtp(phoneNumber, otp);
+    await ensureMemberAccount();
     setStatus("signedIn");
   }, []);
 

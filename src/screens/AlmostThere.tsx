@@ -51,6 +51,7 @@ const handy: { id: string; icon: string; label: string }[] = [
   { id: "meals", icon: "restaurant-outline", label: "What you usually eat in a day" },
   { id: "meds", icon: "medkit-outline", label: "Names of any medicines or supplements" },
   { id: "photos", icon: "camera-outline", label: "A spot to take a front and a side photo" },
+  { id: "reports", icon: "document-attach-outline", label: "Recent test reports as PDFs, if you have them" },
 ];
 
 /** First screen after paying: what's left before the plan can be written, then on to the consent. */

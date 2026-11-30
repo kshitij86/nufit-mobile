@@ -2,11 +2,11 @@ import { File, UploadType } from "expo-file-system";
 import { USERS_BASE_URL } from "../config";
 import { ApiError, NetworkError } from "./http";
 import { invalidate, publish, Resource, useResource } from "./resource";
-import { authGet, authPost, authPut } from "./session";
+import { authDelete, authGet, authPost, authPut } from "./session";
 
 // The detailed "Guide me about you" questionnaire, opened once a programme is bought.
 // API: GET/PUT /users/me/questionnaire, POST .../consent, POST .../submit,
-// POST .../photos (+ /{id}/complete).
+// POST .../photos (+ /{id}/complete), POST .../reports (+ /{id}/complete), DELETE .../reports/{id}.
 // The API speaks snake_case; the app keeps camelCase and converts in this file only.
 
 const URL = `${USERS_BASE_URL}/me/questionnaire`;
@@ -206,6 +206,22 @@ export interface Photo {
   uploadedAt: string;
 }
 
+/** "Recent investigations": blood (serum) tests, scans and X-rays, anything else. */
+export type ReportKind = "serum" | "radiology" | "other";
+
+export interface InvestigationReport {
+  id: string;
+  kind: ReportKind;
+  fileName: string;
+  sizeBytes: number;
+  url: string;
+  uploadedAt: string;
+}
+
+/** Optional PDFs: at most this many in all, each under the size limit (the API checks too). */
+export const MAX_REPORTS = 3;
+export const REPORT_MAX_BYTES = 100 * 1024 * 1024;
+
 export type PhotoConsent = "none" | "faceHidden" | "faceShown";
 
 /** Bump when the consent wording changes, so the clinic knows which version each member signed. */
@@ -227,6 +243,8 @@ export interface QuestionnaireState {
   photos: Photo[];
   /** Signed after paying and before the questionnaire; null until then. */
   consent: Consent | null;
+  /** Uploaded investigation PDFs, oldest first. */
+  reports: InvestigationReport[];
 }
 
 /* ---------- key conversion ---------- */
@@ -254,7 +272,7 @@ function normalise(raw: unknown): QuestionnaireAnswers {
   return merged;
 }
 
-type StateResponse = { answers?: unknown; submitted_at?: unknown; photos?: unknown; consent?: unknown } | null;
+type StateResponse = { answers?: unknown; submitted_at?: unknown; photos?: unknown; consent?: unknown; reports?: unknown } | null;
 
 // Option values are snake_case on the wire too, so these convert values, not just keys.
 const PHOTO_CONSENT_TO_API: Record<PhotoConsent, string> = { none: "none", faceHidden: "face_hidden", faceShown: "face_shown" };
@@ -274,6 +292,7 @@ function fromResponse(raw: StateResponse): QuestionnaireState {
     submittedAt: typeof raw.submitted_at === "string" ? raw.submitted_at : null,
     photos,
     consent: consentFrom(raw.consent),
+    reports: Array.isArray(raw.reports) ? (convertKeys(raw.reports, toCamel) as InvestigationReport[]) : [],
   };
 }
 
@@ -357,6 +376,46 @@ export async function uploadPhoto(view: PhotoView, image: PickedImage): Promise<
   });
   invalidate(QUESTIONNAIRE_RESOURCE_KEY);
   return convertKeys(photo, toCamel) as Photo;
+}
+
+/**
+ * Uploads an investigation PDF straight to storage, reporting progress (0–1), then tells the API
+ * it's there and refreshes the questionnaire so every screen sees it.
+ */
+export async function uploadReport(kind: ReportKind, file: File, onProgress: (fraction: number) => void): Promise<InvestigationReport> {
+  const size = file.size;
+  if (!size) throw new ApiError("Couldn't read that PDF. Please pick it again.", 0);
+  if (size >= REPORT_MAX_BYTES) throw new ApiError("Each PDF must be under 100 MB.", 0);
+  const ticket = await authPost<{ report_id: string; upload_url: string; upload_headers: Record<string, string> }>(
+    `${URL}/reports`,
+    { kind, file_name: file.name || "Report.pdf", content_type: "application/pdf", size_bytes: size },
+    { fallbackError: "Couldn't start the upload. Please try again." }
+  );
+  let status: number;
+  try {
+    ({ status } = await file.upload(ticket.upload_url, {
+      httpMethod: "PUT",
+      uploadType: UploadType.BINARY_CONTENT,
+      headers: ticket.upload_headers,
+      mimeType: "application/pdf",
+      onProgress: ({ bytesSent, totalBytes }) => onProgress(totalBytes > 0 ? Math.min(1, bytesSent / totalBytes) : 0),
+    }));
+  } catch {
+    throw new NetworkError(false);
+  }
+  if (status < 200 || status >= 300) throw new ApiError("The PDF didn't upload. Please try again.", status);
+  const report = await authPost<unknown>(`${URL}/reports/${ticket.report_id}/complete`, undefined, {
+    fallbackError: "The PDF didn't upload. Please try again.",
+  });
+  publish(QUESTIONNAIRE_RESOURCE_KEY, await fetchQuestionnaire());
+  return convertKeys(report, toCamel) as InvestigationReport;
+}
+
+/** Removes an uploaded investigation PDF. */
+export async function deleteReport(id: string): Promise<QuestionnaireState> {
+  const state = fromResponse(await authDelete<StateResponse>(`${URL}/reports/${id}`, { fallbackError: "Couldn't remove that PDF. Please try again." }));
+  publish(QUESTIONNAIRE_RESOURCE_KEY, state);
+  return state;
 }
 
 export function useQuestionnaire(): Resource<QuestionnaireState> {

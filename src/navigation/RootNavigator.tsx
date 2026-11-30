@@ -27,6 +27,7 @@ import Milestones from "../screens/Milestones";
 import Streak from "../screens/Streak";
 import Reminders from "../screens/Reminders";
 import Profile from "../screens/Profile";
+import Investigations from "../screens/Investigations";
 import { useAuth } from "../state/Auth";
 import { ProgrammeState, useProgrammeStatus } from "../services/journey";
 import { useQuestionnaire } from "../services/questionnaire";
@@ -114,6 +115,7 @@ function MemberNavigator({ initialRouteName }: { initialRouteName: MemberStartRo
       <Stack.Screen name="Streak" component={Streak} options={{ presentation: "fullScreenModal" }} />
       <Stack.Screen name="Reminders" component={Reminders} />
       <Stack.Screen name="Profile" component={Profile} />
+      <Stack.Screen name="Investigations" component={Investigations} />
     </Stack.Navigator>
   );
 }

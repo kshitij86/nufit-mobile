@@ -31,6 +31,7 @@ export type RootStackParamList = {
   Streak: undefined;
   Reminders: undefined;
   Profile: undefined;
+  Investigations: undefined;
 };
 
 /** The screens the member navigator can open on. */

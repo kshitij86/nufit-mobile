@@ -1,5 +1,5 @@
 import { API_HOST } from "../../config";
-import { deleteReport, emptyAnswers, fetchQuestionnaire, saveQuestionnaire, uploadReport } from "../questionnaire";
+import { deleteReport, emptyAnswers, fetchQuestionnaire, InvestigationReport, reportAllowance, saveQuestionnaire, uploadReport } from "../questionnaire";
 import { logIn, logOut } from "../session";
 import { FetchMock, jsonResponse, mockFetch, requestOf, tokens } from "../../test/fetchMock";
 
@@ -54,6 +54,8 @@ test("saves with PUT in snake_case", async () => {
 
 const REPORT = { id: "r1", kind: "serum", file_name: "CBC Nov.pdf", size_bytes: 120_000, url: "https://x/r1", uploaded_at: "2026-11-30T10:00:00Z" };
 
+const REPORT_CAMEL: InvestigationReport = { id: "r1", kind: "serum", fileName: "CBC Nov.pdf", sizeBytes: 120_000, url: "https://x/r1", uploadedAt: "2026-11-30T10:00:00Z" };
+
 /** A picked PDF standing in for expo-file-system's File. */
 function pickedPdf(size: number) {
   const upload = jest.fn(async (_url: string, opts: { onProgress?: (p: { bytesSent: number; totalBytes: number }) => void }) => {
@@ -100,4 +102,20 @@ test("removes a report with DELETE", async () => {
   const state = await deleteReport("r1");
   expect(requestOf(fetchMock, 0)).toMatchObject({ url: `${URL}/reports/r1`, method: "DELETE" });
   expect(state.reports).toEqual([]);
+});
+
+describe("reportAllowance (3 PDFs a week)", () => {
+  const day = 24 * 60 * 60 * 1000;
+  const now = Date.parse("2026-12-10T12:00:00Z");
+  const at = (daysAgo: number) => ({ ...REPORT_CAMEL, uploadedAt: new Date(now - daysAgo * day).toISOString() });
+
+  test("three this week leaves none, until the oldest of them is a week old", () => {
+    const a = reportAllowance([at(1), at(2), at(3)], now);
+    expect(a.left).toBe(0);
+    expect(a.nextAt?.toISOString()).toBe(new Date(now + 4 * day).toISOString());
+  });
+
+  test("older reports don't count", () => {
+    expect(reportAllowance([at(8), at(9), at(10), at(2)], now)).toEqual({ left: 2, nextAt: null });
+  });
 });

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Text, View } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { Alert, Text, View } from "react-native";
+import { useNavigation, usePreventRemove } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../theme/colors";
 import ScreenScaffold from "../components/ScreenScaffold";
@@ -116,6 +116,7 @@ function Form({ initial }: { initial: QuestionnaireState }) {
   const reports = initial.reports;
   // A PDF upload in progress keeps the member on this screen until it finishes.
   const [uploading, setUploading] = useState(false);
+  usePreventRemove(uploading, () => Alert.alert("Uploading…", "Please wait for your PDF to finish uploading."));
   const missing = (step.required ?? []).filter((f) => isBlank(getPath(answers, f)));
   // Composite fields store their answers under other keys than their own `field`.
   const answeredHere = fields.some((f) =>

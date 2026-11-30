@@ -218,9 +218,24 @@ export interface InvestigationReport {
   uploadedAt: string;
 }
 
-/** Optional PDFs: at most this many in all, each under the size limit (the API checks too). */
+/**
+ * Optional PDFs, each under the size limit. The questionnaire takes up to three; after that,
+ * from the account, up to three in any week as new tests come in. The API enforces both.
+ */
 export const MAX_REPORTS = 3;
+export const REPORT_WINDOW_DAYS = 7;
 export const REPORT_MAX_BYTES = 100 * 1024 * 1024;
+
+/** How many PDFs can go up right now, and when the next place opens if none can. */
+export function reportAllowance(reports: InvestigationReport[], now = Date.now()): { left: number; nextAt: Date | null } {
+  const window = REPORT_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+  const recent = reports
+    .map((r) => new Date(r.uploadedAt).getTime())
+    .filter((t) => t > now - window)
+    .sort((a, b) => a - b);
+  const left = Math.max(0, MAX_REPORTS - recent.length);
+  return { left, nextAt: left > 0 ? null : new Date(recent[recent.length - MAX_REPORTS] + window) };
+}
 
 export type PhotoConsent = "none" | "faceHidden" | "faceShown";
 

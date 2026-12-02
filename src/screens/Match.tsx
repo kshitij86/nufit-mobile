@@ -7,14 +7,16 @@ import ScreenScaffold from "../components/ScreenScaffold";
 import { AccountHeader } from "../components/AccountButton";
 import PillButton, { TextButton } from "../components/PillButton";
 import { Body, Card, CheckBadge, Heading, StatChip } from "../components/Primitives";
-import { programmeById } from "../data/programmes";
+import ResourceState from "../components/ResourceState";
+import { findProgramme, useProgrammes } from "../services/programmes";
 import { useAppState } from "../state/AppState";
 import { RootNav } from "../navigation/types";
 
 export default function Match() {
   const navigation = useNavigation<RootNav>();
   const { data } = useAppState();
-  const programme = programmeById(data.programmeId);
+  const programmes = useProgrammes();
+  const programme = findProgramme(programmes.data, data.programmeId);
   const [scale] = useState(() => new Animated.Value(0.7));
 
   useEffect(() => {
@@ -23,6 +25,14 @@ export default function Match() {
       Animated.timing(scale, { toValue: 1, duration: 140, useNativeDriver: true }),
     ]).start();
   }, [scale]);
+
+  if (!programme) {
+    return (
+      <ScreenScaffold header={<AccountHeader back={false} />}>
+        <ResourceState resource={programmes} minHeight={240} />
+      </ScreenScaffold>
+    );
+  }
 
   return (
     <ScreenScaffold
@@ -33,7 +43,7 @@ export default function Match() {
             label={`Continue with ${programme.name}`}
             onPress={() => navigation.navigate("Checkout")}
           />
-          <TextButton label="See all six programmes" onPress={() => navigation.navigate("Plans")} />
+          <TextButton label="See all programmes" onPress={() => navigation.navigate("Plans")} />
         </>
       }
     >

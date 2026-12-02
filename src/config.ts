@@ -6,4 +6,5 @@ export const AUTH_BASE_URL = `${API_HOST}/api/v1/auth`;
 export const PAYMENTS_BASE_URL = `${API_HOST}/api/v1/payments`;
 export const USERS_BASE_URL = `${API_HOST}/api/v1/users`;
 export const ORDERS_BASE_URL = `${API_HOST}/api/v1/orders`;
+export const PLANS_BASE_URL = `${API_HOST}/api/v1/plans`;
 export const DEVICES_BASE_URL = `${API_HOST}/api/v1/devices`;

@@ -1,18 +1,18 @@
-export type ProgrammeId =
-  | "reset360"
-  | "pcos"
-  | "prenatal"
-  | "postpartum"
-  | "thyroid"
-  | "posture";
+/** A programme id, as the API's `GET /plans` returns it. */
+export type ProgrammeId = string;
 
+/** A programme on sale, built from the API by `services/programmes.ts`. */
 export interface Programme {
   id: ProgrammeId;
   name: string;
   category: string;
+  weeks: number;
   weeksLabel: string;
   priceLabel: string;
+  /** Rupees before GST, after any discount. */
   price: number;
+  /** How often the plan changes, e.g. "Fortnightly". */
+  cadence: string;
   tintBg: string;
   tintInk: string;
   artLabel: string;

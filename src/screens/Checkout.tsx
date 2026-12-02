@@ -5,7 +5,9 @@ import ScreenScaffold from "../components/ScreenScaffold";
 import { AccountHeader } from "../components/AccountButton";
 import PillButton from "../components/PillButton";
 import { Body, Card, Divider, Eyebrow, Heading } from "../components/Primitives";
-import { programmeById } from "../data/programmes";
+import ResourceState from "../components/ResourceState";
+import { findProgramme, useProgrammes } from "../services/programmes";
+import { Programme } from "../types";
 import { useAppState } from "../state/AppState";
 import { useAuth } from "../state/Auth";
 import { formatInr } from "../utils/format";
@@ -28,9 +30,22 @@ const phaseHint: Partial<Record<Phase, string>> = {
 };
 
 export default function Checkout() {
+  const { data } = useAppState();
+  const programmes = useProgrammes();
+  const programme = findProgramme(programmes.data, data.programmeId);
+  if (!programme) {
+    return (
+      <ScreenScaffold header={<AccountHeader />}>
+        <ResourceState resource={programmes} minHeight={240} />
+      </ScreenScaffold>
+    );
+  }
+  return <CheckoutFor programme={programme} />;
+}
+
+function CheckoutFor({ programme }: { programme: Programme }) {
   const { data, update, toast } = useAppState();
   const { user } = useAuth();
-  const programme = programmeById(data.programmeId);
   const gst = programme.price * 0.18;
   const [phase, setPhase] = useState<Phase>("idle");
   const [checkout, setCheckout] = useState<RazorpayCheckoutOptions | null>(null);

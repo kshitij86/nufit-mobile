@@ -6,13 +6,15 @@ import { colors } from "../theme/colors";
 import ScreenScaffold from "../components/ScreenScaffold";
 import { AccountHeader } from "../components/AccountButton";
 import { Body, Heading } from "../components/Primitives";
-import { programmes } from "../data/programmes";
+import ResourceState from "../components/ResourceState";
+import { useProgrammes } from "../services/programmes";
 import { useAppState } from "../state/AppState";
 import { RootNav } from "../navigation/types";
 
 export default function Plans() {
   const navigation = useNavigation<RootNav>();
   const { update } = useAppState();
+  const programmes = useProgrammes();
 
   return (
     <ScreenScaffold header={<AccountHeader />}>
@@ -21,8 +23,9 @@ export default function Plans() {
         Every track is rewritten around your intake before day one.
       </Body>
 
+      {!programmes.data && <ResourceState resource={programmes} minHeight={160} />}
       <View style={{ gap: 12 }}>
-        {programmes.map((p) => (
+        {(programmes.data ?? []).map((p) => (
           <Pressable
             key={p.id}
             onPress={() => {

@@ -7,7 +7,7 @@ import ScreenScaffold from "../components/ScreenScaffold";
 import AccountButton from "../components/AccountButton";
 import PillButton from "../components/PillButton";
 import { Body, Card, Eyebrow, Heading, ProgressBar } from "../components/Primitives";
-import { programmeById } from "../data/programmes";
+import { useProgrammes } from "../services/programmes";
 import { useProgrammeStatus } from "../services/journey";
 import { useAuth } from "../state/Auth";
 import { RootNav } from "../navigation/types";
@@ -59,7 +59,9 @@ export default function AlmostThere() {
   const navigation = useNavigation<RootNav>();
   const { user } = useAuth();
   const programme = useProgrammeStatus().data;
-  const name = programme?.programmeId ? programmeById(programme.programmeId).name : null;
+  const programmes = useProgrammes();
+  // The programme they paid for; no name (rather than another programme's) if it's not on sale any more.
+  const name = programmes.data?.find((p) => p.id === programme?.programmeId)?.name ?? null;
   const [open, setOpen] = useState<string | null>("consent");
   const [ready, setReady] = useState<Record<string, boolean>>({});
   const readyCount = handy.filter((h) => ready[h.id]).length;

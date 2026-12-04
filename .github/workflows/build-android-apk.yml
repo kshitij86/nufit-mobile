@@ -3,9 +3,9 @@ name: Build NuFit Android Release APK
 on:
   push:
     branches:
-      # - main        # Triggers on pushes/merges to main
-      - avi-flow    # Triggers on pushes/merges to avi-flow
-  workflow_dispatch: # Allows manual trigger from the GitHub Actions tab
+      #- master
+      - avi-flow-changes
+  workflow_dispatch:
 
 jobs:
   build-apk:
@@ -42,20 +42,14 @@ jobs:
         run: |
           echo "$KEYSTORE_BASE64" | base64 --decode > android/app/nufit-release.keystore
 
-          cat <<EOF >> android/gradle.properties
-          MYAPP_UPLOAD_STORE_FILE=nufit-release.keystore
-          MYAPP_UPLOAD_KEY_ALIAS=$KEY_ALIAS
-          MYAPP_UPLOAD_STORE_PASSWORD=$KEYSTORE_PASSWORD
-          MYAPP_UPLOAD_KEY_PASSWORD=$KEY_PASSWORD
-          EOF
+          printf "\nMYAPP_UPLOAD_STORE_FILE=nufit-release.keystore\nMYAPP_UPLOAD_KEY_ALIAS=%s\nMYAPP_UPLOAD_STORE_PASSWORD=%s\nMYAPP_UPLOAD_KEY_PASSWORD=%s\n" \
+            "$KEY_ALIAS" "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" >> android/gradle.properties
 
-          # Inject release signing config into android/app/build.gradle
           node -e '
             const fs = require("fs");
             const file = "android/app/build.gradle";
             let content = fs.readFileSync(file, "utf8");
-            const signingBlock = `
-            signingConfigs {
+            const releaseSigning = `signingConfigs {
                 release {
                     if (project.hasProperty("MYAPP_UPLOAD_STORE_FILE")) {
                         storeFile file(MYAPP_UPLOAD_STORE_FILE)
@@ -65,8 +59,11 @@ jobs:
                     }
                 }
             }`;
-            content = content.replace("signingConfigs {", signingBlock.replace("signingConfigs {", ""));
-            content = content.replace(/buildTypes\s*\{\s*release\s*\{[\s\S]*?signingConfig\s+signingConfigs\.debug/, (m) => m.replace("signingConfigs.debug", "signingConfigs.release"));
+            content = content.replace("signingConfigs {", releaseSigning);
+            content = content.replace(
+              /buildTypes\s*\{\s*release\s*\{[\s\S]*?signingConfig\s+signingConfigs\.debug/,
+              (m) => m.replace("signingConfigs.debug", "signingConfigs.release")
+            );
             fs.writeFileSync(file, content);
           '
 

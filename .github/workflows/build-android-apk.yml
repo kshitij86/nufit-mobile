@@ -49,7 +49,8 @@ jobs:
             const fs = require("fs");
             const file = "android/app/build.gradle";
             let content = fs.readFileSync(file, "utf8");
-            const releaseSigning = `signingConfigs {
+
+            const releaseConfig = `signingConfigs {
                 release {
                     if (project.hasProperty("MYAPP_UPLOAD_STORE_FILE")) {
                         storeFile file(MYAPP_UPLOAD_STORE_FILE)
@@ -57,13 +58,14 @@ jobs:
                         keyAlias MYAPP_UPLOAD_KEY_ALIAS
                         keyPassword MYAPP_UPLOAD_KEY_PASSWORD
                     }
-                }
-            }`;
-            content = content.replace("signingConfigs {", releaseSigning);
+                }`;
+            content = content.replace("signingConfigs {", releaseConfig);
+
             content = content.replace(
-              /buildTypes\s*\{\s*release\s*\{[\s\S]*?signingConfig\s+signingConfigs\.debug/,
-              (m) => m.replace("signingConfigs.debug", "signingConfigs.release")
+              /(release\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/,
+              "$1signingConfig signingConfigs.release"
             );
+
             fs.writeFileSync(file, content);
           '
 

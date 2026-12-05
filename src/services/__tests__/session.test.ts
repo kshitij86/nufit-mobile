@@ -46,11 +46,18 @@ test("logIn posts credentials and persists both tokens", async () => {
     url: `${API_HOST}/api/v1/auth/login`,
     method: "POST",
     authorization: undefined,
-    body: { email: "priya@example.com", password: "secret" },
+    body: { username: "priya@example.com", email: "priya@example.com", password: "secret" },
   });
   expect(await SecureStore.getItemAsync("nufit.accessToken")).toBe("access-2");
   expect(await SecureStore.getItemAsync("nufit.refreshToken")).toBe("refresh-2");
   expect(await loadSession()).toBe(true);
+});
+
+test("logIn sends a mobile number as the username only", async () => {
+  fetchMock.mockResolvedValueOnce(jsonResponse(200, tokens("3")));
+  await logIn("9876543210", "secret");
+
+  expect(requestOf(fetchMock, 0).body).toEqual({ username: "9876543210", password: "secret" });
 });
 
 test("logIn surfaces the server's detail message on bad credentials", async () => {

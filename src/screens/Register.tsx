@@ -126,7 +126,7 @@ export default function Register() {
       setBusy(false);
       if (e instanceof AccountCreatedError) {
         Alert.alert("Account created", "Please log in with your new email and password.");
-        navigation.navigate("EmailLogin", { email: form.email.trim() });
+        navigation.navigate("Login", { username: form.email.trim() });
       } else if (e instanceof ApiError && e.status === 422) {
         const { fields, form: message } = serverErrors(e);
         setErrors(fields);

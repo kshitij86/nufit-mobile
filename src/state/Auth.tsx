@@ -14,7 +14,8 @@ interface AuthContextValue {
   /** Why the profile couldn't be loaded, if it couldn't. */
   userError: string | null;
   reloadUser: () => void;
-  signIn: (email: string, password: string) => Promise<void>;
+  /** `username` is an email or a mobile number. */
+  signIn: (username: string, password: string) => Promise<void>;
   /** Logs in with a code texted or read out to `phoneNumber` (E.164). */
   signInWithOtp: (phoneNumber: string, otp: string) => Promise<void>;
   /** Creates the account; rejects with AccountCreatedError if the follow-up login fails. */
@@ -85,8 +86,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const reloadUser = useCallback(() => setUserRequest((n) => n + 1), []);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    await logIn(email, password);
+  const signIn = useCallback(async (username: string, password: string) => {
+    await logIn(username, password);
     await ensureMemberAccount();
     setStatus("signedIn");
   }, []);

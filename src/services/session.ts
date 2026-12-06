@@ -60,10 +60,14 @@ async function expireSession(): Promise<never> {
   throw new SessionExpiredError();
 }
 
-export async function logIn(email: string, password: string) {
+/**
+ * `username` is an email or a mobile number. An email also goes as `email`, which API versions from
+ * before `username` existed still read.
+ */
+export async function logIn(username: string, password: string) {
   const pair = await postJson<TokenPair>(
     `${AUTH_BASE_URL}/login`,
-    { email, password },
+    username.includes("@") ? { username, email: username, password } : { username, password },
     { fallbackError: "Couldn't log you in. Please try again." }
   );
   await saveSession(pair);

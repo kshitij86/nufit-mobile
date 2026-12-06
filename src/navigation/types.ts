@@ -4,8 +4,8 @@ import { CompositeNavigationProp } from "@react-navigation/native";
 import { StepVideo } from "../types";
 
 export type RootStackParamList = {
-  Login: undefined;
-  EmailLogin: { email?: string } | undefined;
+  /** `username` pre-fills the username field (an email or mobile number). */
+  Login: { username?: string } | undefined;
   /** Pre-fills the mobile number: `country` is its ISO code (India if left out), `phone` the digits without the country code. */
   Register: { phone?: string; country?: string } | undefined;
   Welcome: undefined;

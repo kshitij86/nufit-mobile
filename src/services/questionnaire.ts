@@ -39,7 +39,7 @@ export interface QuestionnaireAnswers {
   programNeed: ProgramNeed | null;
   programNeedDetail: string;
   target: "three_month_weight" | "one_time_health" | null;
-  bodyType: "apple" | "pear" | "mixed" | null;
+  bodyType: "apple" | "pear" | "mixed" | "not_sure" | null;
   bloodGroup: string;
   lifestyle: "active" | "sedentary" | null;
   profession: string;
@@ -56,6 +56,8 @@ export interface QuestionnaireAnswers {
 
   medicalConditions: string[];
   medicalHistory: string;
+  /** "Not applicable" on the investigations step: no recent reports to upload. */
+  noReports: boolean;
   medications: string;
   hadSurgery: boolean | null;
   surgeryProcedure: string;
@@ -148,6 +150,7 @@ export const emptyAnswers = (): QuestionnaireAnswers => ({
   alcohol: null,
   medicalConditions: [],
   medicalHistory: "",
+  noReports: false,
   medications: "",
   hadSurgery: null,
   surgeryProcedure: "",

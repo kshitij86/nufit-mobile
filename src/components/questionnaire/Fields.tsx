@@ -89,7 +89,7 @@ export function FieldView({
             style={[inputStyle, field.multiline ? { minHeight: 96, textAlignVertical: "top" } : null]}
           />
           {field.quick && (
-            <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
               {field.quick.map((q) => {
                 const on = value === q;
                 return (
@@ -160,7 +160,29 @@ export function FieldView({
       body = <Photos photos={photos} />;
       break;
     case "reports":
-      body = <InvestigationReports reports={reports} onUploading={onUploading} mode="questionnaire" />;
+      body = (
+        <View style={{ gap: 12 }}>
+          <InvestigationReports reports={reports} onUploading={onUploading} mode="questionnaire" />
+          {reports.length === 0 && (
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: ctx.a.noReports }}
+              onPress={() => set("noReports", !ctx.a.noReports)}
+              style={{
+                alignSelf: "flex-start",
+                paddingVertical: 7,
+                paddingHorizontal: 14,
+                borderRadius: 999,
+                backgroundColor: ctx.a.noReports ? colors.rose : colors.blushTint,
+              }}
+            >
+              <Text style={{ fontFamily: "Nunito_700Bold", fontSize: 13, color: ctx.a.noReports ? colors.roseInk : colors.roseText }}>
+                Not applicable: no recent reports
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      );
       break;
     case "notice":
       body = (

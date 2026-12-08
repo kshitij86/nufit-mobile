@@ -9,7 +9,7 @@ import AccountButton from "../components/AccountButton";
 import ResourceState from "../components/ResourceState";
 import { BackButton, Body, Heading } from "../components/Primitives";
 import { FieldView } from "../components/questionnaire/Fields";
-import { Ctx, getPath, isBlank, sections, setPath, Step, visibleFields, visibleSteps } from "../data/questionnaire";
+import { Ctx, missingFields, sections, setPath, Step, Uploads, visibleFields, visibleSteps } from "../data/questionnaire";
 import {
   isWeightManagement,
   ProgramNeed,
@@ -93,16 +93,21 @@ function Form({ initial }: { initial: QuestionnaireState }) {
   const askSex = !registeredSex;
   const list = visibleSteps(ctx, askSex);
 
-  // Resume at the first step with nothing answered yet.
+  // Re-read after every upload, so going back to the photo step shows what was saved.
+  const photos = initial.photos;
+  const reports = initial.reports;
+  const uploads: Uploads = { photos, reports };
+
+  // Resume at the first step with a question still unanswered.
   const [stepKey, setStepKey] = useState<string>(() => {
     if (editing) return list[0].key;
-    const fresh = list.find((s) => !UPLOAD_STEPS.includes(s.key) && visibleFields(s, ctx).every((f) => isBlank(getPath(answers, f.field))));
+    const fresh = list.find((s) => missingFields(s, ctx, uploads).length > 0);
     return (fresh ?? list[list.length - 1]).key;
   });
   const index = Math.max(0, list.findIndex((s) => s.key === stepKey));
   const step = list[index];
-  const fields = visibleFields(step, ctx);
   const isLast = index === list.length - 1;
+  const fields = visibleFields(step, ctx);
 
   const [saving, setSaving] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const [submitting, setSubmitting] = useState(false);
@@ -111,23 +116,12 @@ function Form({ initial }: { initial: QuestionnaireState }) {
     if (autoAdvance.current) clearTimeout(autoAdvance.current);
   }, []);
 
-  // Re-read after every upload, so going back to the photo step shows what was saved.
-  const photos = initial.photos;
-  const reports = initial.reports;
   // A PDF upload in progress keeps the member on this screen until it finishes.
   const [uploading, setUploading] = useState(false);
   usePreventRemove(uploading, () => Alert.alert("Uploading…", "Please wait for your PDF to finish uploading."));
-  const missing = (step.required ?? []).filter((f) => isBlank(getPath(answers, f)));
-  // Composite fields store their answers under other keys than their own `field`.
-  const answeredHere = fields.some((f) =>
-    f.type === "photos"
-      ? photos.length > 0
-      : f.type === "reports"
-        ? reports.length > 0
-        : f.type === "heightWeight"
-        ? answers.heightCm != null || answers.weightKg != null
-        : f.type !== "notice" && !isBlank(getPath(answers, f.field))
-  );
+  // Every question that applies needs an answer; there's no skipping. Fields where nothing
+  // applies offer None / Not applicable instead.
+  const missing = missingFields(step, ctx, uploads);
 
   // The last step save still in flight. Sending waits for it: a save that lands after the send
   // writes the member back over it, un-sending the questionnaire.
@@ -149,12 +143,20 @@ function Form({ initial }: { initial: QuestionnaireState }) {
   const next = async (a = answers) => {
     if (autoAdvance.current) clearTimeout(autoAdvance.current);
     if (uploading) return;
+    if (missingFields(step, { ...ctx, a }, uploads).length > 0) return;
     if (!isLast) {
       save(a);
       // Recompute against the latest answers: a choice on this step can add or remove later steps.
       const nextList = visibleSteps({ ...ctx, a }, askSex);
       const at = nextList.findIndex((s) => s.key === step.key);
       setStepKey(nextList[Math.min(at + 1, nextList.length - 1)].key);
+      return;
+    }
+    // Answers saved before every question was required can leave gaps further back.
+    const gap = list.find((s) => missingFields(s, { ...ctx, a }, uploads).length > 0);
+    if (gap) {
+      toast.show("Please answer this one before sending");
+      setStepKey(gap.key);
       return;
     }
     setSubmitting(true);
@@ -240,13 +242,13 @@ function Form({ initial }: { initial: QuestionnaireState }) {
           )}
           {missing.length > 0 && (
             <Text style={{ textAlign: "center", fontFamily: "Nunito_600SemiBold", fontSize: 12, color: colors.muted }}>
-              {"This one's needed to write your plan"}
+              {"Please answer every question to continue"}
             </Text>
           )}
           <PillButton
-            label={isLast ? (editing ? "Save changes" : "Send to Dr. Kanika") : answeredHere || missing.length ? "Continue" : "Skip for now"}
-            variant={!isLast && !answeredHere && !missing.length ? "secondary" : "primary"}
-            glow={isLast || answeredHere}
+            label={isLast ? (editing ? "Save changes" : "Send to Dr. Kanika") : "Continue"}
+            variant="primary"
+            glow={missing.length === 0}
             disabled={missing.length > 0 || uploading}
             loading={submitting}
             onPress={() => void next()}
@@ -270,15 +272,15 @@ function Form({ initial }: { initial: QuestionnaireState }) {
       {fields.map((f, i) => (
         <FieldView key={`${step.key}-${f.field}-${i}`} field={f} ctx={ctx} set={set} photos={photos} reports={reports} onUploading={setUploading} />
       ))}
-      {isLast && !editing && <Recap steps={list} ctx={ctx} />}
+      {isLast && !editing && <Recap steps={list} ctx={ctx} uploads={uploads} />}
     </ScreenScaffold>
   );
 }
 
 /** Shown on the last screen: how much was answered, so a member can go back before sending. */
-function Recap({ steps, ctx }: { steps: Step[]; ctx: Ctx }) {
+function Recap({ steps, ctx, uploads }: { steps: Step[]; ctx: Ctx; uploads: Uploads }) {
   const answerable = steps.filter((s) => !UPLOAD_STEPS.includes(s.key));
-  const answered = answerable.filter((s) => visibleFields(s, ctx).some((f) => !isBlank(getPath(ctx.a, f.field)))).length;
+  const answered = answerable.filter((s) => missingFields(s, ctx, uploads).length === 0).length;
   return (
     <View style={{ marginTop: 4, backgroundColor: colors.card, borderRadius: 16, padding: 16, flexDirection: "row", gap: 12, alignItems: "center" }}>
       <Ionicons name="checkmark-done-circle" size={28} color={colors.sageInk} />

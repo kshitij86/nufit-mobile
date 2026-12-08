@@ -1,4 +1,4 @@
-import { Ctx, steps, visibleFields, visibleSteps } from "../questionnaire";
+import { Ctx, missingFields, steps, visibleFields, visibleSteps } from "../questionnaire";
 import { emptyAnswers, QuestionnaireAnswers } from "../../services/questionnaire";
 
 const ctx = (a: Partial<QuestionnaireAnswers>, age: number | null = 34): Ctx => ({
@@ -60,4 +60,41 @@ test("follow-ups appear only after the answer that calls for them", () => {
   const surgery = steps.find((s) => s.key === "surgery")!;
   expect(visibleFields(surgery, ctx({ hadSurgery: false })).map((f) => f.field)).toEqual(["hadSurgery"]);
   expect(visibleFields(surgery, ctx({ hadSurgery: true })).map((f) => f.field)).toContain("surgeryProcedure");
+});
+
+test("every question that applies must be answered; nothing can be skipped", () => {
+  const none = { photos: [], reports: [] };
+  const step = (key: string) => steps.find((s) => s.key === key)!;
+  const missing = (key: string, a: Partial<QuestionnaireAnswers>, uploads = none) => missingFields(step(key), ctx(a), uploads).map((f) => f.field);
+
+  expect(missing("allergies", {})).toEqual(["foodAllergies", "supplementAllergies"]);
+  expect(missing("allergies", { foodAllergies: "None", supplementAllergies: "Not applicable" })).toEqual([]);
+  expect(missing("allergies", { foodAllergies: "   ", supplementAllergies: "None" })).toEqual(["foodAllergies"]);
+
+  // Every row of a yes/no grid needs its answer.
+  expect(missing("equipment", { familiarWith: { medicineBall: true, resistanceBands: false } })).toEqual(["familiarWith"]);
+  expect(missing("equipment", { familiarWith: { medicineBall: true, resistanceBands: false, balanceBall: false } })).toEqual([]);
+
+  // Reports: an upload, or "Not applicable".
+  expect(missing("investigations", {})).toEqual(["reports"]);
+  expect(missing("investigations", { noReports: true })).toEqual([]);
+  expect(missing("investigations", {}, { photos: [], reports: [{}] })).toEqual([]);
+
+  // Both photos.
+  expect(missing("photos", {}, { photos: [{ view: "front" }], reports: [] })).toEqual(["photos"]);
+  expect(missing("photos", {}, { photos: [{ view: "front" }, { view: "side" }], reports: [] })).toEqual([]);
+
+  // Follow-ups count only once they apply.
+  expect(missing("surgery", { hadSurgery: false })).toEqual([]);
+  expect(missing("surgery", { hadSurgery: true })).toEqual(["surgeryProcedure", "surgeryWhen"]);
+});
+
+test("some fields offer Not applicable as an answer", () => {
+  const quick = (key: string, field: string) => {
+    const f = steps.find((s) => s.key === key)!.fields.find((x) => x.field === field)!;
+    return f.type === "text" ? f.quick ?? [] : [];
+  };
+  expect(quick("allergies", "supplementAllergies")).toContain("Not applicable");
+  expect(quick("medical", "medicalHistory")).toContain("Not applicable");
+  expect(quick("lifestyle", "profession")).toContain("Not applicable");
 });

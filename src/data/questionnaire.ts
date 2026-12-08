@@ -59,8 +59,6 @@ export interface Step {
   help?: string;
   fields: Field[];
   when?: (c: Ctx) => boolean;
-  /** Fields that must be answered before Continue. Everything else can be skipped. */
-  required?: string[];
 }
 
 export const sections: Section[] = [
@@ -80,6 +78,8 @@ const isAdult = (c: Ctx) => c.age == null || c.age >= 18;
 const of = (c: Ctx, path: string) => getPath(c.a, path);
 const includes = (path: string, id: string) => (c: Ctx) => ((of(c, path) as string[]) ?? []).includes(id);
 const NONE = ["None"];
+const NA = "Not applicable";
+const NONE_OR_NA = ["None", NA];
 
 export const steps: Step[] = [
   /* ---------- about you ---------- */
@@ -90,7 +90,6 @@ export const steps: Step[] = [
     help: "This decides which questions apply to you, so we never ask you anything that doesn't.",
     // Only asked when registration didn't tell us.
     fields: [{ type: "choice", field: "sex", options: [{ id: "female", label: "Female" }, { id: "male", label: "Male" }], columns: 2 }],
-    required: ["sex"],
   },
   {
     key: "body",
@@ -98,7 +97,6 @@ export const steps: Step[] = [
     heading: () => "Your height and weight today",
     help: "Weigh yourself on an empty stomach and bladder, bare feet, on the same scale every time.",
     fields: [{ type: "heightWeight", field: "heightWeight" }],
-    required: ["heightCm", "weightKg"],
   },
   {
     key: "need",
@@ -135,7 +133,6 @@ export const steps: Step[] = [
         when: (c) => c.a.programNeed === "child",
       },
     ],
-    required: ["programNeed"],
   },
   {
     key: "target",
@@ -166,6 +163,7 @@ export const steps: Step[] = [
           { id: "apple", label: "Apple", sub: "Weight mostly around the tummy and waist" },
           { id: "pear", label: "Pear", sub: "Weight mostly around the hips and thighs" },
           { id: "mixed", label: "Mixed", sub: "Spread fairly evenly" },
+          { id: "not_sure", label: "Not sure" },
         ],
       },
     ],
@@ -197,7 +195,7 @@ export const steps: Step[] = [
           { id: "sedentary", label: "Sedentary", sub: "Mostly sitting" },
         ],
       },
-      { type: "text", field: "profession", label: "What do you do?", placeholder: "Teacher, homemaker, software engineer…" },
+      { type: "text", field: "profession", label: "What do you do?", placeholder: "Teacher, homemaker, software engineer…", quick: [NA] },
     ],
   },
   {
@@ -228,7 +226,6 @@ export const steps: Step[] = [
       },
       { type: "text", field: "foodChoiceOther", label: "Tell us more", placeholder: "Jain, no onion-garlic, pescatarian…", when: (c) => c.a.foodChoice === "other" },
     ],
-    required: ["foodChoice"],
   },
   {
     key: "allergies",
@@ -237,7 +234,7 @@ export const steps: Step[] = [
     help: "Both foods and supplements. Tap None if there aren't any.",
     fields: [
       { type: "text", field: "foodAllergies", label: "Food allergies", placeholder: "Peanuts, lactose…", quick: NONE },
-      { type: "text", field: "supplementAllergies", label: "Supplement allergies", placeholder: "Whey protein, fish oil…", quick: NONE },
+      { type: "text", field: "supplementAllergies", label: "Supplement allergies", placeholder: "Whey protein, fish oil…", quick: NONE_OR_NA },
     ],
   },
   {
@@ -246,8 +243,8 @@ export const steps: Step[] = [
     heading: () => "Foods you love, and foods you don't",
     help: "A plan you enjoy is a plan you'll stick to.",
     fields: [
-      { type: "text", field: "preferredFoods", label: "I love", placeholder: "Dosa, paneer, fruit…", multiline: true },
-      { type: "text", field: "nonPreferredFoods", label: "Please don't give me", placeholder: "Bitter gourd, oats…", multiline: true },
+      { type: "text", field: "preferredFoods", label: "I love", placeholder: "Dosa, paneer, fruit…", multiline: true, quick: ["No preference"] },
+      { type: "text", field: "nonPreferredFoods", label: "Please don't give me", placeholder: "Bitter gourd, oats…", multiline: true, quick: ["Nothing"] },
     ],
   },
   {
@@ -285,7 +282,7 @@ export const steps: Step[] = [
       { type: "text", field: "alcohol.amount", label: "How much at a time", placeholder: "2 pegs, 1 glass of wine…" },
       { type: "text", field: "alcohol.type", label: "What do you drink", placeholder: "Whisky, beer…" },
       { type: "text", field: "alcohol.timeOfDay", label: "Time of day", placeholder: "After 9 pm" },
-      { type: "text", field: "alcohol.snacks", label: "Snacks with it", placeholder: "Peanuts, chakna…" },
+      { type: "text", field: "alcohol.snacks", label: "Snacks with it", placeholder: "Peanuts, chakna…", quick: NONE_OR_NA },
       { type: "text", field: "alcohol.daysPerWeek", label: "Days a week", placeholder: "2" },
     ],
   },
@@ -318,7 +315,7 @@ export const steps: Step[] = [
           { id: "kidney", label: "Kidney condition" },
         ],
       },
-      { type: "text", field: "medicalHistory", label: "Anything else, or since when", placeholder: "Hypothyroid since 2019…", multiline: true },
+      { type: "text", field: "medicalHistory", label: "Anything else, or since when", placeholder: "Hypothyroid since 2019…", multiline: true, quick: NONE_OR_NA },
     ],
   },
   {
@@ -326,7 +323,7 @@ export const steps: Step[] = [
     section: "health",
     heading: () => "Do you take any medicines?",
     help: "For these or any other conditions. Include the dose and the time you take it.",
-    fields: [{ type: "text", field: "medications", placeholder: "Thyronorm 50 mcg at 7 am…", multiline: true, quick: NONE }],
+    fields: [{ type: "text", field: "medications", placeholder: "Thyronorm 50 mcg at 7 am…", multiline: true, quick: NONE_OR_NA }],
   },
   {
     key: "surgery",
@@ -342,7 +339,7 @@ export const steps: Step[] = [
     key: "investigations",
     section: "health",
     heading: () => "Any recent investigations?",
-    help: "Optional. Add reports from the last few months as PDFs: up to 3 in all, each under 100 MB. Only Dr. Kanika's team sees them.",
+    help: "Add reports from the last few months as PDFs: up to 3 in all, each under 100 MB. Only Dr. Kanika's team sees them. No recent tests? Tap Not applicable.",
     fields: [{ type: "reports", field: "reports" }],
   },
   {
@@ -363,7 +360,7 @@ export const steps: Step[] = [
           { id: "kidneyDisease", label: "Kidney disease" },
         ],
       },
-      { type: "text", field: "familyHistoryOther", label: "Anything else?", placeholder: "Arthritis…" },
+      { type: "text", field: "familyHistoryOther", label: "Anything else?", placeholder: "Arthritis…", quick: NONE_OR_NA },
     ],
   },
   {
@@ -420,7 +417,7 @@ export const steps: Step[] = [
     fields: [
       { type: "text", field: "pregnancy.tasteAversions", label: "Any taste aversions", placeholder: "Can't stand the smell of tea…", quick: NONE },
       { type: "text", field: "pregnancy.complications", label: "Any complications right now", placeholder: "Gestational diabetes, low placenta…", quick: NONE, multiline: true },
-      { type: "text", field: "pregnancy.supplements", label: "Supplements or medicines you take", placeholder: "Folic acid, iron, calcium…", multiline: true },
+      { type: "text", field: "pregnancy.supplements", label: "Supplements or medicines you take", placeholder: "Folic acid, iron, calcium…", multiline: true, quick: NONE },
     ],
   },
   {
@@ -486,7 +483,7 @@ export const steps: Step[] = [
     key: "meals",
     section: "day",
     heading: () => "Walk us through a normal day of eating",
-    help: "Fill in the meals you have. Leave the rest blank. Rough amounts are fine: 2 rotis, 1 katori dal.",
+    help: "Fill in the meals you have (at least one). Leave the rest blank. Rough amounts are fine: 2 rotis, 1 katori dal.",
     fields: [{ type: "meals", field: "meals" }],
   },
   {
@@ -529,7 +526,7 @@ export const steps: Step[] = [
           { id: "other", label: "Other" },
         ],
       },
-      { type: "text", field: "yogaType", label: "Any special type of yoga?", placeholder: "Power yoga, Iyengar…", when: includes("exerciseTypes", "yoga") },
+      { type: "text", field: "yogaType", label: "Any special type of yoga?", placeholder: "Power yoga, Iyengar…", quick: [NA], when: includes("exerciseTypes", "yoga") },
       {
         type: "choice",
         field: "weightTraining",
@@ -592,7 +589,7 @@ export const steps: Step[] = [
     fields: [
       { type: "choice", field: "preferredExerciseTime", label: "Time of day", columns: 2, options: ["Early morning", "Morning", "Afternoon", "Evening", "Night"].map((x) => ({ id: x, label: x })) },
       { type: "choice", field: "preferredExerciseDuration", label: "How long", columns: 2, options: ["15 min", "30 min", "45 min", "1 hour"].map((x) => ({ id: x, label: x })) },
-      { type: "text", field: "exerciseReservations", label: "Any reservations about exercise?", placeholder: "Don't like jumping, shy of the gym…", quick: NONE },
+      { type: "text", field: "exerciseReservations", label: "Any reservations about exercise?", placeholder: "Don't like jumping, shy of the gym…", quick: NONE_OR_NA },
     ],
   },
 
@@ -628,7 +625,7 @@ export const steps: Step[] = [
     when: (c) => isWeightManagement(c.a) && !!c.a.pastAttempts && c.a.pastAttempts !== "Never tried",
     fields: [
       { type: "text", field: "pastFailureReason", label: "Why the last attempt didn't last", placeholder: "Too strict, travel, lost motivation…", multiline: true },
-      { type: "text", field: "laterAttemptsFailed", label: "Any later attempt that also didn't work?", placeholder: "Tried again in 2023 but…", multiline: true, quick: NONE },
+      { type: "text", field: "laterAttemptsFailed", label: "Any later attempt that also didn't work?", placeholder: "Tried again in 2023 but…", multiline: true, quick: NONE_OR_NA },
     ],
   },
   {
@@ -708,7 +705,43 @@ export function setPath<T>(obj: T, path: string, value: unknown): T {
   return { ...(obj as object), [head]: next } as T;
 }
 
-/** True when a required answer is still missing. */
+/** True when an answer is still missing. */
 export function isBlank(value: unknown): boolean {
-  return value == null || value === "" || (Array.isArray(value) && value.length === 0);
+  return value == null || (typeof value === "string" && value.trim() === "") || (Array.isArray(value) && value.length === 0);
+}
+
+/** What has been uploaded so far: photos and reports are files, not answers. */
+export interface Uploads {
+  photos: { view: string }[];
+  reports: unknown[];
+}
+
+/**
+ * True when the field has its answer. Every question that applies must be answered before
+ * Continue; fields where nothing applies offer a None / Not applicable answer instead of a skip.
+ */
+export function isAnswered(field: Field, c: Ctx, uploads: Uploads): boolean {
+  switch (field.type) {
+    case "notice":
+      return true;
+    case "heightWeight":
+      return c.a.heightCm != null && c.a.weightKg != null;
+    case "meals":
+      return c.a.meals.some((m) => m.items.trim() !== "");
+    case "photos":
+      return ["front", "side"].every((v) => uploads.photos.some((p) => p.view === v));
+    case "reports":
+      return uploads.reports.length > 0 || c.a.noReports;
+    case "yesNoGrid": {
+      const map = (of(c, field.field) ?? {}) as Record<string, boolean | undefined>;
+      return field.rows.every((r) => typeof map[r.id] === "boolean");
+    }
+    default:
+      return !isBlank(of(c, field.field));
+  }
+}
+
+/** The questions on this step that still need an answer. */
+export function missingFields(step: Step, c: Ctx, uploads: Uploads): Field[] {
+  return visibleFields(step, c).filter((f) => !isAnswered(f, c, uploads));
 }

@@ -45,3 +45,9 @@ server/.env
 
 # Play Console upload key (never commit)
 play-service-account.json
+
+*.jks
+
+*.jks
+
+*.jks

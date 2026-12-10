@@ -37,7 +37,8 @@ export type Field =
   | (Base & { type: "number"; unit: string; placeholder?: string; decimal?: boolean; integer?: boolean; asText?: boolean })
   | (Base & { type: "yesNo" })
   | (Base & { type: "yesNoGrid"; rows: { id: string; label: string }[] })
-  | (Base & { type: "stepper"; unit: string; step: number; min: number; max: number })
+  /** `answerMin`: the lowest value that counts as an answer, when it's above `min` (e.g. 0 days of exercise isn't one). */
+  | (Base & { type: "stepper"; unit: string; step: number; min: number; max: number; answerMin?: number })
   | { type: "heightWeight"; field: "heightWeight"; when?: (c: Ctx) => boolean; label?: string }
   | { type: "meals"; field: "meals"; when?: (c: Ctx) => boolean; label?: string }
   | { type: "photos"; field: "photos"; when?: (c: Ctx) => boolean; label?: string }
@@ -546,7 +547,7 @@ export const steps: Step[] = [
     when: (c) => c.a.exercises === true,
     fields: [
       { type: "choice", field: "exerciseMinutesPerDay", label: "Each day", columns: 2, options: ["15 min", "30 min", "45 min", "1 hour+"].map((x) => ({ id: x, label: x })) },
-      { type: "stepper", field: "exerciseDaysPerWeek", label: "Days a week", unit: "days", step: 1, min: 0, max: 7 },
+      { type: "stepper", field: "exerciseDaysPerWeek", label: "Days a week", unit: "days", step: 1, min: 0, max: 7, answerMin: 1 },
     ],
   },
   {
@@ -735,6 +736,10 @@ export function isAnswered(field: Field, c: Ctx, uploads: Uploads): boolean {
     case "yesNoGrid": {
       const map = (of(c, field.field) ?? {}) as Record<string, boolean | undefined>;
       return field.rows.every((r) => typeof map[r.id] === "boolean");
+    }
+    case "stepper": {
+      const v = of(c, field.field);
+      return typeof v === "number" && v >= (field.answerMin ?? field.min);
     }
     default:
       return !isBlank(of(c, field.field));

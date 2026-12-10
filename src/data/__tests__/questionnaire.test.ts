@@ -71,6 +71,12 @@ test("every question that applies must be answered; nothing can be skipped", () 
   expect(missing("allergies", { foodAllergies: "None", supplementAllergies: "Not applicable" })).toEqual([]);
   expect(missing("allergies", { foodAllergies: "   ", supplementAllergies: "None" })).toEqual(["foodAllergies"]);
 
+  // Someone who exercises can't exercise 0 days a week, even after stepping back down to 0.
+  const moves = { exercises: true, exerciseMinutesPerDay: "30 min" };
+  expect(missing("exerciseHowMuch", { ...moves, exerciseDaysPerWeek: null })).toEqual(["exerciseDaysPerWeek"]);
+  expect(missing("exerciseHowMuch", { ...moves, exerciseDaysPerWeek: 0 })).toEqual(["exerciseDaysPerWeek"]);
+  expect(missing("exerciseHowMuch", { ...moves, exerciseDaysPerWeek: 1 })).toEqual([]);
+
   // Every row of a yes/no grid needs its answer.
   expect(missing("equipment", { familiarWith: { medicineBall: true, resistanceBands: false } })).toEqual(["familiarWith"]);
   expect(missing("equipment", { familiarWith: { medicineBall: true, resistanceBands: false, balanceBall: false } })).toEqual([]);

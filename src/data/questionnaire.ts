@@ -136,21 +136,6 @@ export const steps: Step[] = [
     ],
   },
   {
-    key: "target",
-    section: "you",
-    heading: () => "What's your target?",
-    fields: [
-      {
-        type: "choice",
-        field: "target",
-        options: [
-          { id: "three_month_weight", label: "A 3-month plan", sub: "For weight loss or weight gain" },
-          { id: "one_time_health", label: "A one-time plan", sub: "For another health issue" },
-        ],
-      },
-    ],
-  },
-  {
     key: "bodyType",
     section: "you",
     heading: () => "Which body shape is closest to yours?",

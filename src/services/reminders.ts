@@ -16,7 +16,6 @@ export interface Reminder {
 
 let reminders: Reminder[] = [
   { id: "meals", icon: "restaurant", name: "Meal windows", description: "15 minutes before each slot", enabled: true },
-  { id: "water", icon: "water", name: "Water", description: "Every 2 hours, 8 am – 8 pm", enabled: true },
   { id: "movement", icon: "barbell", name: "Movement", description: "At your session time", enabled: true },
   { id: "wind-down", icon: "moon", name: "Wind-down", description: "10:00 pm, screens off", enabled: false },
 ];

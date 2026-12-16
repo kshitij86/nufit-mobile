@@ -17,8 +17,6 @@ import { TabNav } from "../../navigation/types";
 import { useReloadOnFocus } from "../../navigation/useReloadOnFocus";
 import { formatCalendarDay } from "../../utils/format";
 
-const DEFAULT_WATER_LITRES = 4;
-
 /** What Today says when there's nothing on it. `reason` is null on an active day with no items. */
 function emptyMessage(reason: ProgrammeState | null, status: ProgrammeStatus | undefined) {
   switch (reason) {
@@ -59,7 +57,6 @@ export default function Today() {
   );
   const items = plan.data?.items ?? [];
   const doneCount = items.filter((i) => data.dayTasksDone[i.id]).length;
-  const waterTarget = plan.data?.guidance?.waterLitres || DEFAULT_WATER_LITRES;
   const preparing = status?.status === "awaiting_plan";
   const questionnaire = useQuestionnaire().data;
   // The preparing card replaces the smaller "being prepared" message.
@@ -86,22 +83,15 @@ export default function Today() {
         </Card>
       </Pressable>
 
-      <View style={{ flexDirection: "row", gap: 12, marginBottom: 20 }}>
-        {!preparing && <Card style={{ flex: 1 }}>
+      {!preparing && (
+        <Card style={{ marginBottom: 20 }}>
           <Text style={{ fontFamily: "Nunito_700Bold", fontSize: 12, color: colors.muted, marginBottom: 8 }}>Day</Text>
           <Text style={{ fontFamily: "Outfit_700Bold", fontSize: 20, color: colors.ink, marginBottom: 10 }}>
             {doneCount} of {items.length} done
           </Text>
           <ProgressBar progress={items.length ? doneCount / items.length : 0} />
-        </Card>}
-        <Card style={{ flex: 1 }}>
-          <Text style={{ fontFamily: "Nunito_700Bold", fontSize: 12, color: colors.muted, marginBottom: 8 }}>Water</Text>
-          <Text style={{ fontFamily: "Outfit_700Bold", fontSize: 20, color: colors.ink, marginBottom: 10 }}>
-            {data.water.toFixed(2)}L / {waterTarget}L
-          </Text>
-          <ProgressBar progress={Math.min(1, data.water / waterTarget)} color={colors.skyStrong} track={colors.sky} />
         </Card>
-      </View>
+      )}
 
       {!plan.data && <ResourceState resource={plan} />}
       {empty && (

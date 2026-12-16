@@ -23,7 +23,7 @@ export default function TopBar({ title, subtitle }: { title: string; subtitle: s
         </Text>
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        {streak && (
+        {streak?.active && (
           <Pressable
             onPress={() => navigation.navigate("Streak")}
             style={{

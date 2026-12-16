@@ -139,12 +139,3 @@ export interface TimelineItem {
   isSession?: boolean;
   sessionId?: string;
 }
-
-export interface CircleMessage {
-  id: string;
-  name: string;
-  initials: string;
-  tint: string;
-  time: string;
-  text: string;
-}

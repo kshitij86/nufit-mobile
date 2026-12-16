@@ -219,17 +219,6 @@ export default function Today() {
           </Body>
         </Card>
       )}
-
-      <Pressable onPress={() => navigation.navigate("Circle")}>
-        <Card bg={colors.lilac}>
-          <Text style={{ fontFamily: "Nunito_800ExtraBold", fontSize: 13, color: colors.lilacInk, marginBottom: 4 }}>
-            August circle
-          </Text>
-          <Body color={colors.lilacInk} size={14}>
-            Your group is 71% through the 20-day movement streak.
-          </Body>
-        </Card>
-      </Pressable>
     </ScreenScaffold>
   );
 }

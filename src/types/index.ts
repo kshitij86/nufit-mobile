@@ -1,3 +1,4 @@
+import type { ProgrammeArtKey } from "../assets/programmeArt";
 /** A programme id, as the API's `GET /plans` returns it. */
 export type ProgrammeId = string;
 
@@ -16,6 +17,8 @@ export interface Programme {
   tintBg: string;
   tintInk: string;
   artLabel: string;
+  /** The illustration for its category, or null when none fits. */
+  art: ProgrammeArtKey | null;
   blurb: string;
   includes: string[];
   stats: [string, string][];

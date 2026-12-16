@@ -9,6 +9,7 @@ import PillButton, { TextButton } from "../components/PillButton";
 import { Body, Card, CheckBadge, Heading, StatChip } from "../components/Primitives";
 import ResourceState from "../components/ResourceState";
 import { findProgramme, useProgrammes } from "../services/programmes";
+import ProgrammeArt from "../components/ProgrammeArt";
 import { useAppState } from "../state/AppState";
 import { RootNav } from "../navigation/types";
 
@@ -71,11 +72,7 @@ export default function Match() {
       </Body>
 
       <Card style={{ padding: 0, overflow: "hidden" }}>
-        <View style={{ height: 150, backgroundColor: programme.tintBg, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ color: programme.tintInk, fontFamily: "Nunito_800ExtraBold", fontSize: 11, letterSpacing: 1 }}>
-            ILLUSTRATION — {programme.artLabel}
-          </Text>
-        </View>
+        <ProgrammeArt programme={programme} style={{ height: 150 }} label />
         <View style={{ padding: 18 }}>
           <Text style={{ color: programme.tintInk, fontFamily: "Nunito_800ExtraBold", fontSize: 12, letterSpacing: 1, textTransform: "uppercase", marginBottom: 6 }}>
             {programme.category}

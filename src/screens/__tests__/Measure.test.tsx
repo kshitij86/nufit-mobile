@@ -1,0 +1,84 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories run before imports, so they must require(). */
+import React from "react";
+import { render, screen, userEvent } from "@testing-library/react-native";
+import { NavigationContainer } from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import Measure from "../Measure";
+import { RootStackParamList } from "../../navigation/types";
+import { saveMeasurement } from "../../services/measurements";
+import { useQuestionnaire } from "../../services/questionnaire";
+
+jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
+jest.mock("../../state/AppState", () => ({ useAppState: () => ({ data: { gender: null } }) }));
+jest.mock("../../services/questionnaire", () => ({ useQuestionnaire: jest.fn(), isWeightManagement: () => true }));
+jest.mock("../../services/measurements", () => ({
+  ...jest.requireActual("../../services/measurements"),
+  useMeasurements: () => ({ data: [] }),
+  saveMeasurement: jest.fn(),
+}));
+jest.mock("../MeasureDone", () => require("../../test/screenStub").screenStub("MeasureDone"));
+
+const MeasureDone = require("../MeasureDone").default;
+const Stack = createNativeStackNavigator<RootStackParamList>();
+const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
+
+async function open(sex: "female" | "male" | null) {
+  jest.mocked(useQuestionnaire).mockReturnValue({ data: { answers: { sex } } } as unknown as ReturnType<typeof useQuestionnaire>);
+  await render(
+    <SafeAreaProvider initialMetrics={metrics}>
+      <NavigationContainer>
+        <Stack.Navigator screenOptions={{ headerShown: false, animation: "none" }}>
+          <Stack.Screen name="Measure" component={Measure} />
+          <Stack.Screen name="MeasureDone" component={MeasureDone} />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </SafeAreaProvider>
+  );
+}
+
+const user = userEvent.setup();
+const next = () => screen.getByText(/^(Next site|Save baseline)$/);
+
+async function read(...values: string[]) {
+  for (const [i, v] of values.entries()) await user.type(screen.getByLabelText(`reading ${i + 1} in inches`), v);
+}
+
+beforeEach(() => jest.mocked(saveMeasurement).mockReset());
+
+test("the body model starts as the questionnaire's sex and can be changed", async () => {
+  await open("male");
+  expect(screen.getByRole("radio", { name: /Male/ })).toBeSelected();
+  await user.press(screen.getByRole("radio", { name: /Female/ }));
+  await user.press(screen.getByText("Start measuring"));
+  expect(screen.getByText("Two minutes of set-up makes every number count.")).toBeTruthy();
+  expect(screen.getByTestId("measure-tension")).toBeTruthy();
+  await user.press(screen.getByText("I’m ready — start measuring"));
+  expect(screen.getByTestId("measure-figure-female-arm")).toBeTruthy();
+});
+
+test("two readings that disagree ask for a third; the closest two are saved for each site", async () => {
+  jest.mocked(saveMeasurement).mockResolvedValue({} as Awaited<ReturnType<typeof saveMeasurement>>);
+  await open("male");
+  await user.press(screen.getByText("Start measuring"));
+  await user.press(screen.getByText("I’m ready — start measuring"));
+
+  expect(screen.getByTestId("measure-figure-male-arm")).toBeTruthy();
+  expect(screen.getByText("1 of 6")).toBeTruthy();
+  expect(next()).toBeDisabled();
+  await read("11", "12");
+  expect(screen.getByText(/1.0 in apart — more than ⅜ in/)).toBeTruthy();
+  expect(next()).toBeDisabled();
+  await user.type(screen.getByLabelText("reading 3 in inches"), "11.25");
+  expect(screen.getByText("11.1 in — the average of your two closest readings")).toBeTruthy();
+  await user.press(next());
+
+  for (const [site, value] of [["waist", "30"], ["tummy", "34"], ["below", "36"], ["hip", "38"], ["thigh", "21"]]) {
+    expect(screen.getByTestId(`measure-figure-male-${site}`)).toBeTruthy();
+    await read(value, value);
+    await user.press(next());
+  }
+
+  expect(saveMeasurement).toHaveBeenCalledWith({ arm: 11.1, waist: 30, tummy: 34, belowNavel: 36, hip: 38, thigh: 21 });
+  expect(await screen.findByText("screen:MeasureDone")).toBeTruthy();
+});

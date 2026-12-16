@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, Animated } from "react-native";
+import Reanimated, { FadeInDown } from "react-native-reanimated";
 import { useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../theme/colors";
@@ -58,7 +59,7 @@ export default function MeasureDone() {
           <ResourceState resource={history} />
         ) : (
           measureSites.map((site, i) => (
-            <View key={site.id}>
+            <Reanimated.View key={site.id} entering={FadeInDown.duration(300).delay(250 + i * 70)}>
               <View style={{ flexDirection: "row", alignItems: "center", paddingVertical: 12 }}>
                 <Text style={{ fontFamily: "Nunito_700Bold", color: colors.ink, fontSize: 15, flex: 1 }}>{site.name}</Text>
                 {previous && (
@@ -71,7 +72,7 @@ export default function MeasureDone() {
                 </Text>
               </View>
               {i < measureSites.length - 1 && <Divider />}
-            </View>
+            </Reanimated.View>
           ))
         )}
       </Card>

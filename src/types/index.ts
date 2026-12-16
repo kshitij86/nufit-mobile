@@ -1,4 +1,5 @@
 import type { ProgrammeArtKey } from "../assets/programmeArt";
+import type { MeasureArtSite } from "../assets/measureArt";
 /** A programme id, as the API's `GET /plans` returns it. */
 export type ProgrammeId = string;
 
@@ -34,10 +35,18 @@ export type MeasureSiteId =
 
 export interface MeasureSite {
   id: MeasureSiteId;
+  /** Which of the guide's figures shows it. */
+  art: MeasureArtSite;
   name: string;
+  /** As it reads mid-sentence: "Measure your right arm". */
+  lower: string;
+  /** Where the tape goes, in a line. */
   cue: string;
-  detail: string;
-  region: "arm" | "torsoUpper" | "torsoMid" | "torsoLower" | "hip" | "thigh";
+  steps: { title: string; detail: string }[];
+  /** Common mistakes. */
+  avoid: string[];
+  /** The figure, described for screen readers. */
+  alt: string;
 }
 
 /** One language's file: a voiced version of a clip, or WebVTT subtitles. */

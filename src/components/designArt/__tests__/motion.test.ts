@@ -1,7 +1,9 @@
-import { keyframes, programmeArt, type ArtMotion } from "../../../assets/programmeArt";
-import { easeInOut, frameAt } from "../motion";
+import { keyframes, programmeArt } from "../../../assets/programmeArt";
+import { measureFigures, measureKeyframes } from "../../../assets/measureArt";
+import { bezier, easeInOut, frameAt } from "../motion";
+import type { ArtMotion } from "../types";
 
-const motion = (kf: string, extra: Partial<ArtMotion> = {}): ArtMotion => ({ kf, dur: 8, delay: 0, ease: "ease-in-out", ox: 0, oy: 0, op: 1, ...extra });
+const motion = (kf: string, extra: Partial<ArtMotion> = {}): ArtMotion => ({ kf, dur: 8, delay: 0, ease: [0.42, 0, 0.58, 1], ox: 0, oy: 0, op: 1, ...extra });
 const apply = (m: number[], x: number, y: number) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 const deg = (m: number[]) => (Math.atan2(m[1], m[0]) * 180) / Math.PI;
 
@@ -33,7 +35,7 @@ test("steam waits out its delay at its own opacity, then rises and fades", () =>
 });
 
 test("the dashed track flows linearly", () => {
-  const spin = motion("nfpSpin", { dur: 14, ease: "linear" });
+  const spin = motion("nfpSpin", { dur: 14, ease: null });
   expect(frameAt(spin, keyframes.nfpSpin, 7).dash).toBeCloseTo(-60);
   expect(frameAt(spin, keyframes.nfpSpin, 7).matrix).toBeNull();
 });
@@ -48,5 +50,30 @@ test("every illustration moves, with keyframes for each of its motions", () => {
     expect(art.motions.length).toBeGreaterThan(0);
     for (const m of art.motions) expect(keyframes[m.kf]).toBeDefined();
     expect(key).toBeTruthy();
+  }
+});
+
+test("other CSS curves: ease-out, and the tape's cubic-bezier(.45,0,.25,1)", () => {
+  expect(bezier(0, 0, 0.58, 1, 0.5)).toBeCloseTo(0.6847, 3);
+  expect(bezier(0.45, 0, 0.25, 1, 0.5)).toBeGreaterThan(0.5);
+  expect(bezier(0.45, 0, 0.25, 1, 1)).toBe(1);
+});
+
+test("the tape draws itself round, in the path's own length", () => {
+  const fig = measureFigures.female.waist;
+  const tape = fig.motions.find((m) => m.kf === "mzTape")!;
+  const len = 100 * tape.ds!;
+  expect(len).toBeGreaterThan(50); // half an ellipse ~57 wide
+  expect(frameAt(tape, measureKeyframes.mzTape, 0).dash).toBeCloseTo(len); // hidden
+  expect(frameAt(tape, measureKeyframes.mzTape, 8).dash).toBeCloseTo(0); // fully round
+  expect(frameAt(tape, measureKeyframes.mzTape, -1).dash).toBe(0); // at rest: drawn
+});
+
+test("every measurement figure animates, with keyframes for each motion", () => {
+  for (const sites of Object.values(measureFigures)) {
+    for (const fig of Object.values(sites)) {
+      expect(fig.motions.length).toBeGreaterThan(10);
+      for (const m of fig.motions) expect(measureKeyframes[m.kf]).toBeDefined();
+    }
   }
 });

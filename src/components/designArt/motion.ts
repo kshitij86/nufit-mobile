@@ -1,31 +1,37 @@
-import type { ArtMotion, Keyframes } from "../../assets/programmeArt";
+import type { ArtMotion, Keyframes } from "./types";
 
 // Replays the design's CSS keyframe animations: the same stops, durations, delays and easing,
 // as the values react-native-svg takes. Worklets, so they run on the UI thread each frame.
 
-/** CSS `ease-in-out`: cubic-bezier(.42, 0, .58, 1), solved for progress `x`. */
-export function easeInOut(x: number): number {
+/** A CSS cubic-bezier(x1, y1, x2, y2) timing function at progress `x`. */
+export function bezier(x1: number, y1: number, x2: number, y2: number, x: number): number {
   "worklet";
   if (x <= 0) return 0;
   if (x >= 1) return 1;
-  // x(t) = 3(1-t)²t·.42 + 3(1-t)t²·.58 + t³; find t by bisection, then y(t).
+  // x(t) = 3(1-t)²t·x1 + 3(1-t)t²·x2 + t³ rises with t; find t by bisection, then y(t).
   let lo = 0;
   let hi = 1;
   let t = x;
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 24; i++) {
     const u = 1 - t;
-    const xt = 3 * u * u * t * 0.42 + 3 * u * t * t * 0.58 + t * t * t;
+    const xt = 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t;
     if (Math.abs(xt - x) < 1e-5) break;
     if (xt < x) lo = t;
     else hi = t;
     t = (lo + hi) / 2;
   }
   const u = 1 - t;
-  return 3 * u * t * t + t * t * t;
+  return 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t;
+}
+
+/** CSS `ease-in-out`: cubic-bezier(.42, 0, .58, 1). */
+export function easeInOut(x: number): number {
+  "worklet";
+  return bezier(0.42, 0, 0.58, 1, x);
 }
 
 /** A track's value at `p` (0..1 through the cycle); easing applies within each pair of stops, as in CSS. */
-export function trackAt(stops: [number, number][], p: number, linear: boolean): number {
+export function trackAt(stops: [number, number][], p: number, ease: number[] | null): number {
   "worklet";
   for (let i = 1; i < stops.length; i++) {
     const [at, value] = stops[i];
@@ -33,7 +39,7 @@ export function trackAt(stops: [number, number][], p: number, linear: boolean): 
       const [from, start] = stops[i - 1];
       const span = at - from;
       const local = span > 0 ? (p - from) / span : 1;
-      const eased = linear ? local : easeInOut(local);
+      const eased = ease ? bezier(ease[0], ease[1], ease[2], ease[3], local) : local;
       return start + (value - start) * eased;
     }
   }
@@ -44,15 +50,15 @@ export type Frame = { matrix: number[] | null; opacity: number | null; dash: num
 
 /**
  * What `motion` looks like `seconds` in. Before its delay (and with motion off, `seconds` < 0) the
- * element is at rest: no transform, its own opacity, no dash offset.
+ * element is at rest: no transform, its own opacity, no dash offset. Dash offsets are in the path's
+ * own units.
  */
 export function frameAt(motion: ArtMotion, kf: Keyframes, seconds: number): Frame {
   "worklet";
   const t = seconds - motion.delay;
   const moving = t >= 0;
   const p = moving ? (t % motion.dur) / motion.dur : 0;
-  const linear = motion.ease === "linear";
-  const at = (track: [number, number][] | undefined, rest: number) => (track && moving ? trackAt(track, p, linear) : rest);
+  const at = (track: [number, number][] | undefined, rest: number) => (track && moving ? trackAt(track, p, motion.ease) : rest);
 
   const transforms = kf.rot || kf.tx || kf.ty || kf.sx || kf.sy;
   let matrix: number[] | null = null;
@@ -73,6 +79,6 @@ export function frameAt(motion: ArtMotion, kf: Keyframes, seconds: number): Fram
   return {
     matrix,
     opacity: kf.op ? at(kf.op, motion.op) : null,
-    dash: kf.dash ? at(kf.dash, 0) : null,
+    dash: kf.dash ? at(kf.dash, 0) * (motion.ds ?? 1) : null,
   };
 }

@@ -47,6 +47,41 @@ export function parseSiteValue(text: string): number {
   return Number(text.trim().replace(",", "."));
 }
 
+/** How far apart two readings of a site can be and still agree: ⅜ inch (1 cm), rounded up. */
+export const READINGS_AGREE_WITHIN = 0.4;
+
+export interface SiteReading {
+  /** The value to save: the average of the two closest readings, to 0.1 in, once they agree. */
+  value: number | null;
+  /** How far apart the two closest readings are, once there are two. */
+  gap: number | null;
+  /** Two readings that don't agree, and no third yet: the guide asks for one. */
+  needsThird: boolean;
+}
+
+/**
+ * The guide's rule for a site: read it twice; if the two are more than ⅜ in apart, read it a
+ * third time and keep the two closest. Blank or out-of-range readings don't count.
+ */
+export function siteReading(readings: string[]): SiteReading {
+  const values = readings
+    .filter((r) => r.trim() && siteValueError(r) === null)
+    .map(parseSiteValue)
+    .sort((a, b) => a - b);
+  if (values.length < 2) return { value: null, gap: null, needsThird: false };
+  let best = 1;
+  for (let i = 2; i < values.length; i++) {
+    if (values[i] - values[i - 1] < values[best] - values[best - 1]) best = i;
+  }
+  const gap = values[best] - values[best - 1];
+  const agree = gap <= READINGS_AGREE_WITHIN + 1e-9;
+  return {
+    value: agree ? Math.round(((values[best] + values[best - 1]) / 2) * 10) / 10 : null,
+    gap,
+    needsThird: !agree && values.length === 2,
+  };
+}
+
 /** The server's 422 messages, keyed by the app's site ids. */
 export function siteErrorsOf(e: unknown): Partial<Record<MeasureSiteId, string>> {
   if (!(e instanceof ApiError)) return {};

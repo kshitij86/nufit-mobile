@@ -1,6 +1,6 @@
 import { API_HOST } from "../../config";
 import { ApiError, NetworkError } from "../http";
-import { listMeasurements, saveMeasurement, siteErrorsOf, siteValueError } from "../measurements";
+import { listMeasurements, saveMeasurement, siteErrorsOf, siteReading, siteValueError } from "../measurements";
 import { logIn, logOut, onSessionExpired, SessionExpiredError } from "../session";
 import { FetchMock, jsonResponse, mockFetch, requestOf, tokens } from "../../test/fetchMock";
 
@@ -135,4 +135,30 @@ test("siteValueError mirrors the API's bounds", () => {
   expect(siteValueError("0")).toMatch(/between 0 and 120/);
   expect(siteValueError("120")).toMatch(/between 0 and 120/);
   expect(siteValueError("119.9")).toBeNull();
+});
+
+describe("siteReading", () => {
+  test("waits for two readings", () => {
+    expect(siteReading([])).toEqual({ value: null, gap: null, needsThird: false });
+    expect(siteReading(["31.5", ""])).toEqual({ value: null, gap: null, needsThird: false });
+  });
+
+  test("two that agree within ⅜ in give their average", () => {
+    expect(siteReading(["31.5", "31.75"])).toEqual({ value: 31.6, gap: 0.25, needsThird: false });
+    expect(siteReading(["30", "30.4"]).value).toBe(30.2);
+  });
+
+  test("two further apart ask for a third", () => {
+    expect(siteReading(["31", "32"])).toEqual({ value: null, gap: 1, needsThird: true });
+  });
+
+  test("with three, the two closest count", () => {
+    expect(siteReading(["31", "32", "31.25"])).toMatchObject({ value: 31.1, needsThird: false });
+    expect(siteReading(["30", "33", "36"])).toMatchObject({ value: null, gap: 3, needsThird: false });
+  });
+
+  test("blank and out-of-range readings don't count", () => {
+    expect(siteReading(["0", "31", "abc"]).value).toBeNull();
+    expect(siteReading(["130", "31", "31"]).value).toBe(31);
+  });
 });

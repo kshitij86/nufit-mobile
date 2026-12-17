@@ -1,5 +1,6 @@
 import { PLANS_BASE_URL } from "../config";
 import { colors } from "../theme/colors";
+import type { ProgrammeArtKey } from "../assets/programmeArt";
 import { Programme } from "../types";
 import { formatInr } from "../utils/format";
 import { getJson, UserFacingError } from "./http";
@@ -54,6 +55,32 @@ function cadenceShort(cadence: string): string {
   return cadence || "Regular";
 }
 
+const has = (text: string, ...words: string[]) => words.some((w) => text.includes(w));
+
+/** The illustration `text` (a category, else a name) points to; `name` tells the Kids ones apart. */
+function artMatching(text: string, name: string): ProgrammeArtKey | null {
+  if (has(text, "kid", "child")) return has(`${text} ${name}`, "sport", "athlet") ? "kidssports" : "kidsgrowth";
+  if (has(text, "post-pregnan", "post pregnan", "postpregnan", "postpartum", "postnatal")) return "postpregnancy";
+  if (has(text, "pregnan", "trimester", "prenatal", "antenatal")) return "pregnancy";
+  if (has(text, "menopaus")) return "perimenopause";
+  if (has(text, "geriatric", "senior", "ageing", "aging", "elder")) return "geriatric";
+  if (has(text, "posture", "pain")) return "posture";
+  if (has(text, "metabolic", "lifestyle", "diabet", "thyroid", "cholesterol")) return "metabolic";
+  if (has(text, "weight")) return "reset360";
+  return null;
+}
+
+/**
+ * The illustration for a programme. The clinic types the category freely in the admin console
+ * ("Weight management", "Posture & pain", "Kids", ...), so this goes by keywords in the category,
+ * then in the name; the two Kids programmes share a category and differ by name. Null when
+ * nothing fits.
+ */
+export function programmeArtFor(category: string, name: string): ProgrammeArtKey | null {
+  const n = name.toLowerCase();
+  return artMatching(category.toLowerCase(), n) ?? artMatching(n, n);
+}
+
 /** A programme from a `GET /plans` entry; null for plain membership plans (no `weeks`) or malformed entries. */
 export function toProgramme(raw: PlanResponse): Programme | null {
   if (
@@ -84,6 +111,7 @@ export function toProgramme(raw: PlanResponse): Programme | null {
     tintBg: tint.bg,
     tintInk: tint.ink,
     artLabel: (category || raw.name).toUpperCase(),
+    art: programmeArtFor(category, raw.name),
     blurb: `Your diet and workout plan is written for you by Dr. Kanika's team and changed ${cadencePhrase(cadence)}.`,
     includes,
     stats: [

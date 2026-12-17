@@ -1,14 +1,14 @@
 import { USERS_BASE_URL } from "../config";
-import { adherence14, streakWeek } from "../data/journey";
+import { adherence14 } from "../data/journey";
 import { milestones } from "../data/milestones";
 import { Milestone } from "../types";
 import { formatCalendarDay } from "../utils/format";
 import { ApiError } from "./http";
-import { readyResource, Resource, useResource } from "./resource";
-import { authGet } from "./session";
+import { publish, readyResource, Resource, useResource } from "./resource";
+import { authGet, authPost } from "./session";
 
-// Programme status comes from the API. Adherence, reviews, milestones and streaks are local until
-// the API serves them (docs/api-gaps.md). Measurements are live too: see services/measurements.ts.
+// Programme status and the steady-days streak come from the API. Adherence, reviews and milestones
+// are local until the API serves them (docs/api-gaps.md). Measurements are live too: see services/measurements.ts.
 
 export const PROGRAMME_RESOURCE_KEY = "programme";
 
@@ -84,12 +84,45 @@ export interface Review {
   reviewedOn: string;
 }
 
+export const STREAK_RESOURCE_KEY = "streak";
+
 export interface Streak {
+  /** False until the programme starts: the badge stays hidden. */
+  active: boolean;
+  /** Days the app was opened during the programme. Missed days don't reset it. */
   days: number;
   headline: string;
   body: string;
-  /** This week, oldest first. */
-  week: DayState[];
+  /** The last 7 days, oldest first, ending today: whether the app was opened. */
+  week: boolean[];
+}
+
+type StreakResponse = { active?: unknown; days?: unknown; last_7?: unknown } | null;
+
+const STREAK_ERROR = "Couldn't load your steady days. Please try again.";
+
+function toStreak(raw: StreakResponse): Streak {
+  if (!raw || typeof raw.days !== "number" || !Array.isArray(raw.last_7)) throw new ApiError(STREAK_ERROR, 200);
+  const days = raw.days;
+  return {
+    active: raw.active === true,
+    days,
+    headline: days === 1 ? "Day one of showing up." : `${days} days of showing up.`,
+    body: "Not perfect days — steady ones. Every day you open NuFit counts, and a missed day never takes one away.",
+    week: raw.last_7.map((opened) => opened === true),
+  };
+}
+
+const loadStreak = async () =>
+  toStreak(await authGet<StreakResponse>(`${USERS_BASE_URL}/me/streak`, { fallbackError: STREAK_ERROR }));
+
+/** Counts today as a steady day (the server ignores repeats and days outside the programme). */
+export async function checkInStreak(): Promise<Streak> {
+  const streak = toStreak(
+    await authPost<StreakResponse>(`${USERS_BASE_URL}/me/streak/check-in`, {}, { fallbackError: STREAK_ERROR })
+  );
+  publish(STREAK_RESOURCE_KEY, streak);
+  return streak;
 }
 
 export function useProgrammeStatus(): Resource<ProgrammeStatus> {
@@ -115,10 +148,5 @@ export function useMilestones(): Resource<Milestone[]> {
 }
 
 export function useStreak(): Resource<Streak> {
-  return readyResource({
-    days: 26,
-    headline: "Twenty-six days of showing up.",
-    body: "Not perfect days — steady ones. You have missed four, and none of them back to back. That is exactly what makes results hold.",
-    week: streakWeek,
-  });
+  return useResource(STREAK_RESOURCE_KEY, loadStreak);
 }

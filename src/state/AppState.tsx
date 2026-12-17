@@ -12,7 +12,6 @@ interface AppData {
   afterQuestionnaire: "Measure" | "MainTabs" | null;
   mood: MoodId | null;
   moodTags: string[];
-  water: number;
   dayTasksDone: Record<string, boolean>;
   sleepChecklist: Record<string, boolean>;
 }
@@ -26,7 +25,6 @@ const initialData: AppData = {
   afterQuestionnaire: null,
   mood: null,
   moodTags: [],
-  water: 0.5,
   dayTasksDone: { "wake-water": true },
   sleepChecklist: {},
 };
@@ -41,7 +39,6 @@ interface AppContextValue {
   update: (patch: Partial<AppData>) => void;
   setQuizAnswer: (qid: string, opts: string[]) => void;
   toggleDayTask: (id: string) => void;
-  addWater: () => void;
   toggleSleepStep: (id: string) => void;
   toast: ToastApi;
   quickLogOpen: boolean;
@@ -71,10 +68,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
-  const addWater = useCallback(() => {
-    setData((prev) => ({ ...prev, water: Math.min(4, prev.water + 0.25) }));
-  }, []);
-
   const toggleSleepStep = useCallback((id: string) => {
     setData((prev) => ({
       ...prev,
@@ -94,7 +87,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       update,
       setQuizAnswer,
       toggleDayTask,
-      addWater,
       toggleSleepStep,
       toast: { message: toastMessage, show },
       quickLogOpen,
@@ -105,7 +97,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       update,
       setQuizAnswer,
       toggleDayTask,
-      addWater,
       toggleSleepStep,
       toastMessage,
       show,

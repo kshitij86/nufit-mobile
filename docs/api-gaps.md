@@ -123,10 +123,16 @@ don't see the PCOS, pregnancy or postpartum goals, so their answers leave those 
 
 **Screens:** Mood (how I feel + tags), Today (ticking off meals and the session,
 water), Sleep (wind-down checklist), Journey ("Last 14 days", "6/7 days on
-plan"), Streak, TopBar ("26 steady").
+plan").
 **App today:** `submitCheckIn()` in `src/services/checkins.ts` sends nothing.
-Task ticks, water and the sleep checklist live in memory. Adherence and the
-streak are hard-coded in `src/services/journey.ts`.
+Task ticks and the sleep checklist live in memory. Adherence is hard-coded in
+`src/services/journey.ts`.
+
+> **The steady-days streak is live** (Streak screen, TopBar badge):
+> `GET /users/me/streak` and `POST /users/me/streak/check-in`, which the app
+> calls each day it's opened (`src/components/StreakCheckIn.tsx`). It counts
+> days the app was opened during an active programme; missed days don't reset
+> it. Stored as `users.open_days[]`.
 **Stored already:** `users.adherence[]` (`day`, `score` 0–3), `users.last_check_in`
 and `users.adherence_pct`.
 
@@ -156,18 +162,11 @@ fields if there isn't one. It restores Today after a restart.
 ```json
 {
   "days": [{ "date": "2026-10-14", "state": "full" }, { "date": "2026-10-15", "state": "missed" }],
-  "days_on_plan_this_week": 6,
-  "streak": {
-    "days": 26,
-    "missed_this_period": 4,
-    "longest_gap_days": 1,
-    "this_week": ["full", "full", "missed", "full", "full", "partial", "full"]
-  }
+  "days_on_plan_this_week": 6
 }
 ```
 
-`state` is `full`, `partial` or `missed`, oldest first. The app writes the
-Streak headline itself from `days`, `missed_this_period` and `longest_gap_days`.
+`state` is `full`, `partial` or `missed`, oldest first.
 
 ## Today's diet chart
 

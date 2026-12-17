@@ -26,7 +26,6 @@ export type RootStackParamList = {
   ExercisePlayer: { name: string; cue: string; video: StepVideo };
   Recipe: { recipeId: string };
   Sleep: undefined;
-  Circle: undefined;
   Milestones: undefined;
   Streak: undefined;
   Reminders: undefined;

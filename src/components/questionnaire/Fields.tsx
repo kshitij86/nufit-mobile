@@ -7,6 +7,7 @@ import { Body, Card } from "../Primitives";
 import { Ctx, Field, Option, fieldLabel, getPath } from "../../data/questionnaire";
 import { InvestigationReport, MEAL_SLOTS, MealEntry, Photo, PhotoView, uploadPhoto } from "../../services/questionnaire";
 import InvestigationReports from "../InvestigationReports";
+import TimeField from "../TimeField";
 import { userMessage } from "../../services/http";
 import { bmiLabel, computeBmi } from "../../utils/format";
 import { decimalInput, wholeNumberInput } from "../../utils/numericInput";
@@ -409,7 +410,7 @@ function Meals({ meals, onChange }: { meals: MealEntry[]; onChange: (m: MealEntr
             </Pressable>
             {isOpen && (
               <View style={{ gap: 8, marginTop: 12 }}>
-                <TextInput value={meal.time} onChangeText={(t) => update(slot.id, "time", t)} placeholder="Time, e.g. 8:30 am" placeholderTextColor={colors.faint} style={small} />
+                <TimeField value={meal.time} onChange={(t) => update(slot.id, "time", t)} placeholder="Time, e.g. 8:30 am" title={`${slot.label} time`} style={small} />
                 <TextInput value={meal.items} onChangeText={(t) => update(slot.id, "items", t)} placeholder="What you eat or drink" placeholderTextColor={colors.faint} style={small} />
                 <TextInput value={meal.quantity} onChangeText={(t) => update(slot.id, "quantity", t)} placeholder="How much, e.g. 2 rotis, 1 cup" placeholderTextColor={colors.faint} style={small} />
                 <TextInput value={meal.note} onChangeText={(t) => update(slot.id, "note", t)} placeholder="Any comment (optional)" placeholderTextColor={colors.faint} style={small} />

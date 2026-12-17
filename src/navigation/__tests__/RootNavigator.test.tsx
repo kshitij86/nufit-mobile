@@ -34,7 +34,6 @@ jest.mock("../MainTabs", () => require("../../test/screenStub").screenStub("Main
 jest.mock("../../screens/Player", () => require("../../test/screenStub").screenStub("Player"));
 jest.mock("../../screens/Recipe", () => require("../../test/screenStub").screenStub("Recipe"));
 jest.mock("../../screens/Sleep", () => require("../../test/screenStub").screenStub("Sleep"));
-jest.mock("../../screens/Circle", () => require("../../test/screenStub").screenStub("Circle"));
 jest.mock("../../screens/Milestones", () => require("../../test/screenStub").screenStub("Milestones"));
 jest.mock("../../screens/Streak", () => require("../../test/screenStub").screenStub("Streak"));
 jest.mock("../../screens/Reminders", () => require("../../test/screenStub").screenStub("Reminders"));
@@ -47,7 +46,7 @@ const ONBOARDING: Route[] = ["Welcome", "Quiz", "Match", "Plans", "Checkout", "P
 const QUESTIONNAIRE: Route[] = ["AlmostThere", "Consent", "Questionnaire", "Profile"];
 const MEMBER: Route[] = [
   "Questionnaire", "Consent", "Measure", "MeasureDone", "Mood", "MainTabs", "Player", "Recipe",
-  "Sleep", "Circle", "Milestones", "Streak", "Reminders", "Profile",
+  "Sleep", "Milestones", "Streak", "Reminders", "Profile",
 ];
 const ALL: Route[] = [...new Set([...LOGGED_OUT, ...ONBOARDING, ...QUESTIONNAIRE, ...MEMBER])];
 

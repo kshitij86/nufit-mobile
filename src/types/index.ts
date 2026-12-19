@@ -106,19 +106,6 @@ export interface Recipe {
   method: string[];
 }
 
-export interface QuizOption {
-  label: string;
-  goal?: string;
-}
-
-export interface QuizQuestion {
-  id: string;
-  q: string;
-  help: string;
-  opts: string[];
-  multi: boolean;
-}
-
 export type MoodId = "energised" | "steady" | "flat" | "drained" | "unwell";
 
 export interface MoodOption {

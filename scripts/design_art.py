@@ -6,6 +6,7 @@ Usage, from nufit-mobile/:
 
 Writes:
   src/assets/programmeArt.ts  the nfp-* programme illustrations
+  src/assets/welcomeArt.ts    the welcome screen's morning-ritual illustration
   src/assets/measureArt.ts    the mz-* measurement guide: a figure per site and body model, and
                               the tape-tension diagram
 
@@ -20,7 +21,7 @@ from xml.dom import minidom
 def parse_keyframes(name, css):
     m = re.search(r"@keyframes %s\{(.*?\})\}" % name, css)
     assert m, name
-    tracks = {}
+    tracks, rest_at = {}, []
     for sel, decls in re.findall(r"([^{}]+)\{([^{}]*)\}", m.group(1)):
         stops = []
         for s in sel.split(","):
@@ -35,12 +36,16 @@ def parse_keyframes(name, css):
                 props["op"] = float(v)
             elif k == "stroke-dashoffset":
                 props["dash"] = float(v)
+            elif k == "transform" and v == "none":
+                rest_at.extend(stops)  # back to rest, for whichever movements the keyframes use
             elif k == "transform":
                 f = re.fullmatch(r"(\w+)\(([^)]*)\)", v)
                 fn, args = f.group(1), [float(re.sub(r"[a-z%]+$", "", a.strip())) for a in f.group(2).split(",")]
                 if fn == "rotate": props["rot"] = args[0]
                 elif fn == "translateY": props["ty"] = args[0]
                 elif fn == "translateX": props["tx"] = args[0]
+                elif fn == "translate":
+                    props["tx"] = args[0]; props["ty"] = args[1] if len(args) > 1 else 0
                 elif fn == "scale":
                     props["sx"] = args[0]; props["sy"] = args[1] if len(args) > 1 else args[0]
                 else: raise ValueError(v)
@@ -50,6 +55,8 @@ def parse_keyframes(name, css):
             for k, v in props.items():
                 tracks.setdefault(k, []).append([at, v])
     base = {"op": 1, "dash": 0, "rot": 0, "tx": 0, "ty": 0, "sx": 1, "sy": 1}
+    for k in set(tracks) - {"op", "dash"}:
+        tracks[k].extend([at, base[k]] for at in rest_at)
     for k, stops in tracks.items():
         stops.sort()
         if stops[0][0] > 0: stops.insert(0, [0, base[k]])
@@ -60,14 +67,17 @@ def parse_keyframes(name, css):
 EASES = {"linear": None, "ease-in-out": [0.42, 0, 0.58, 1], "ease-out": [0, 0, 0.58, 1], "ease-in": [0.42, 0, 1, 1]}
 
 def parse_animation(value):
-    m = re.fullmatch(r"(\w+) ([\d.]+)s (cubic-bezier\([^)]*\)|[\w-]+)(?: ([\d.]+)s)?(?: infinite)?", value.strip())
+    """name, seconds, easing, delay, and whether it loops (`infinite`) or plays once and holds."""
+    m = re.fullmatch(r"(\w+) ([\d.]+)s (cubic-bezier\([^)]*\)|[\w-]+)(?: ([\d.]+)s)?((?: (?:infinite|both|forwards))*)", value.strip())
     assert m, value
     name, dur, ease, delay = m.group(1), float(m.group(2)), m.group(3), float(m.group(4) or 0)
+    loops = "infinite" in m.group(5)
+    assert loops or "both" in m.group(5) or "forwards" in m.group(5), f"a one-off animation that doesn't hold its end: {value}"
     if ease.startswith("cubic-bezier"):
         ease = [float(x) for x in ease[13:-1].split(",")]
     else:
         ease = EASES[ease]
-    return name, dur, ease, delay
+    return name, dur, ease, delay, loops
 
 # --- geometry --------------------------------------------------------------------------------
 def path_points(d):
@@ -138,7 +148,7 @@ def converter(used, css):
         style = el.getAttribute("style")
         if "animation:" in style:
             sd = dict(tuple(x.strip() for x in d.split(":", 1)) for d in style.split(";") if d.strip())
-            name, dur, ease, delay = parse_animation(sd["animation"])
+            name, dur, ease, delay, loops = parse_animation(sd["animation"])
             name = sd.get("animation-name", name)
             kf = used.setdefault(name, parse_keyframes(name, css))
             if sd.get("transform-box") == "fill-box":
@@ -150,6 +160,7 @@ def converter(used, css):
             assert not (moves and "transform" in attrs), "CSS transform would replace the transform attribute"
             base_op = float(attrs.pop("opacity")) if "op" in kf and "opacity" in attrs else 1.0
             motion = {"kf": name, "dur": dur, "delay": delay, "ease": ease, "ox": ox, "oy": oy, "op": base_op}
+            if not loops: motion["once"] = True
             # react-native-svg has no pathLength: dash lengths become the path's own units.
             if "pathLength" in attrs:
                 scale = path_length(attrs["d"]) / float(attrs.pop("pathLength"))
@@ -215,6 +226,26 @@ def main(src):
     ]
     open("src/assets/programmeArt.ts", "w").write("\n".join(ts) + "\n")
     print("programme", {k: len(v["motions"]) for k, v in arts.items()}, sorted(used))
+
+    # --- welcome illustration (drawn inline on the welcome screen, not as a symbol) ------------------
+    m = re.search(r'<svg viewBox="([^"]+)"[^>]*aria-label="(Morning ritual[^"]*)"[^>]*>(.*?)</svg>', html)
+    assert m, "welcome illustration not found"
+    welcome, used = symbols("", f'<symbol id="welcome" viewBox="{m.group(1)}">{m.group(3)}</symbol>', css)
+    alt = re.sub(r"^[^:]+:\s*", "", m.group(2))
+    welcome = {"alt": alt[:1].upper() + alt[1:], **welcome["welcome"]}
+    bg = re.search(r'background:(#\w+);position:relative;overflow:hidden"><svg viewBox="[^"]+"[^>]*aria-label="Morning ritual', html)
+    welcome["bg"] = bg.group(1) if bg else "#FBEAF0"
+    ts = [
+        "// Generated from the NuFit design file (\"Nufit App\": the welcome screen's morning-ritual",
+        "// illustration and its CSS animations) by scripts/design_art.py. Regenerate rather than editing by hand.",
+        "",
+        *HEADER,
+        "export const welcomeKeyframes: Record<string, Keyframes> = " + compact(used) + ";",
+        "",
+        "export const welcomeArt: { alt: string; bg: string; viewBox: string; motions: ArtMotion[]; tree: ArtNode[] } = " + compact(welcome) + ";",
+    ]
+    open("src/assets/welcomeArt.ts", "w").write("\n".join(ts) + "\n")
+    print("welcome", len(welcome["motions"]), sorted(used))
 
     # --- measurement guide ------------------------------------------------------------------------
     figs, used = symbols("mz-", symbols_line, css)

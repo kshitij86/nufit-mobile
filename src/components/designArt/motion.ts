@@ -57,7 +57,7 @@ export function frameAt(motion: ArtMotion, kf: Keyframes, seconds: number): Fram
   "worklet";
   const t = seconds - motion.delay;
   const moving = t >= 0;
-  const p = moving ? (t % motion.dur) / motion.dur : 0;
+  const p = !moving ? 0 : motion.once ? Math.min(t / motion.dur, 1) : (t % motion.dur) / motion.dur;
   const at = (track: [number, number][] | undefined, rest: number) => (track && moving ? trackAt(track, p, motion.ease) : rest);
 
   const transforms = kf.rot || kf.tx || kf.ty || kf.sx || kf.sy;

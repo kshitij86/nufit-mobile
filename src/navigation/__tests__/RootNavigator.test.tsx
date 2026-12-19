@@ -20,7 +20,6 @@ jest.mock("../../services/questionnaire", () => ({ useQuestionnaire: jest.fn() }
 jest.mock("../../screens/Login", () => require("../../test/screenStub").screenStub("Login"));
 jest.mock("../../screens/Register", () => require("../../test/screenStub").screenStub("Register"));
 jest.mock("../../screens/Welcome", () => require("../../test/screenStub").screenStub("Welcome"));
-jest.mock("../../screens/Quiz", () => require("../../test/screenStub").screenStub("Quiz"));
 jest.mock("../../screens/Match", () => require("../../test/screenStub").screenStub("Match"));
 jest.mock("../../screens/Plans", () => require("../../test/screenStub").screenStub("Plans"));
 jest.mock("../../screens/Consent", () => require("../../test/screenStub").screenStub("Consent"));
@@ -42,7 +41,7 @@ jest.mock("../../screens/Profile", () => require("../../test/screenStub").screen
 type Route = keyof RootStackParamList;
 
 const LOGGED_OUT: Route[] = ["Login", "Register"];
-const ONBOARDING: Route[] = ["Welcome", "Quiz", "Match", "Plans", "Checkout", "Profile"];
+const ONBOARDING: Route[] = ["Welcome", "Match", "Plans", "Checkout", "Profile"];
 const QUESTIONNAIRE: Route[] = ["AlmostThere", "Consent", "Questionnaire", "Profile"];
 const MEMBER: Route[] = [
   "Questionnaire", "Consent", "Measure", "MeasureDone", "Mood", "MainTabs", "Player", "Recipe",
@@ -136,7 +135,6 @@ describe("RootNavigator", () => {
   test("paying opens 'almost there'; consent and the questionnaire are all a member can reach until it's sent", async () => {
     questionnaire = { data: { submittedAt: null, consent: null }, error: null, loading: false, reload };
     await render(app());
-    await tryOpen("Quiz");
     await tryOpen("Match");
     // Consent is signed after paying now, so the funnel can't open it.
     await tryOpen("Consent");

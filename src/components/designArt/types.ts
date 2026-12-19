@@ -7,7 +7,8 @@ export type ArtNode = { t: string; a: Record<string, string>; c?: (ArtNode | str
 /**
  * A CSS animation on one element: keyframes by name, seconds, easing as cubic-bezier control
  * points (null for linear), transform origin, the element's opacity at rest, and `ds`, the factor
- * that turns the design's pathLength-based dash offsets into the path's own units.
+ * that turns the design's pathLength-based dash offsets into the path's own units. `once`: it plays
+ * a single time and holds its last frame (CSS `both`), rather than looping.
  */
 export type ArtMotion = {
   kf: string;
@@ -18,6 +19,7 @@ export type ArtMotion = {
   oy: number;
   op: number;
   ds?: number;
+  once?: boolean;
 };
 
 /** Keyframe tracks: [offset 0..1, value] stops for opacity, stroke-dashoffset, rotate (deg), translate, scale. */

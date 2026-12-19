@@ -2,7 +2,6 @@ import React, { createContext, useCallback, useContext, useMemo, useRef, useStat
 import { MoodId } from "../types";
 
 interface AppData {
-  quizAnswers: Record<string, string[]>;
   programmeId: string;
   paymentMethod: string;
   paymentId: string | null;
@@ -17,7 +16,6 @@ interface AppData {
 }
 
 const initialData: AppData = {
-  quizAnswers: {},
   programmeId: "reset360",
   paymentMethod: "UPI · GPay, PhonePe",
   paymentId: null,
@@ -37,7 +35,6 @@ interface ToastApi {
 interface AppContextValue {
   data: AppData;
   update: (patch: Partial<AppData>) => void;
-  setQuizAnswer: (qid: string, opts: string[]) => void;
   toggleDayTask: (id: string) => void;
   toggleSleepStep: (id: string) => void;
   toast: ToastApi;
@@ -57,9 +54,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setData((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  const setQuizAnswer = useCallback((qid: string, opts: string[]) => {
-    setData((prev) => ({ ...prev, quizAnswers: { ...prev.quizAnswers, [qid]: opts } }));
-  }, []);
 
   const toggleDayTask = useCallback((id: string) => {
     setData((prev) => ({
@@ -85,7 +79,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     () => ({
       data,
       update,
-      setQuizAnswer,
       toggleDayTask,
       toggleSleepStep,
       toast: { message: toastMessage, show },
@@ -95,7 +88,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     [
       data,
       update,
-      setQuizAnswer,
       toggleDayTask,
       toggleSleepStep,
       toastMessage,

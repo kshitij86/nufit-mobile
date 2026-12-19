@@ -1,5 +1,6 @@
 import { keyframes, programmeArt } from "../../../assets/programmeArt";
 import { measureFigures, measureKeyframes } from "../../../assets/measureArt";
+import { welcomeArt, welcomeKeyframes } from "../../../assets/welcomeArt";
 import { bezier, easeInOut, frameAt } from "../motion";
 import type { ArtMotion } from "../types";
 
@@ -76,4 +77,12 @@ test("every measurement figure animates, with keyframes for each motion", () => 
       for (const m of fig.motions) expect(measureKeyframes[m.kf]).toBeDefined();
     }
   }
+});
+
+test("a one-off animation plays once and holds its end (the welcome figure rising in)", () => {
+  const rise = welcomeArt.motions.find((m) => m.kf === "nfRise")!;
+  expect(rise.once).toBe(true);
+  expect(frameAt(rise, welcomeKeyframes.nfRise, 0).matrix![5]).toBeCloseTo(54);
+  expect(frameAt(rise, welcomeKeyframes.nfRise, 3.2).matrix![5]).toBeCloseTo(0);
+  expect(frameAt(rise, welcomeKeyframes.nfRise, 30).matrix![5]).toBeCloseTo(0); // stays put, no loop
 });

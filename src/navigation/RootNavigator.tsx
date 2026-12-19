@@ -6,7 +6,6 @@ import { memberStartRoute, stageFor } from "./flow";
 import Login from "../screens/Login";
 import Register from "../screens/Register";
 import Welcome from "../screens/Welcome";
-import Quiz from "../screens/Quiz";
 import Match from "../screens/Match";
 import Plans from "../screens/Plans";
 import Consent from "../screens/Consent";
@@ -69,7 +68,6 @@ function OnboardingNavigator() {
   return (
     <Stack.Navigator initialRouteName="Welcome" screenOptions={screenOptions}>
       <Stack.Screen name="Welcome" component={Welcome} />
-      <Stack.Screen name="Quiz" component={Quiz} />
       <Stack.Screen name="Match" component={Match} />
       <Stack.Screen name="Plans" component={Plans} />
       <Stack.Screen name="Checkout" component={Checkout} />

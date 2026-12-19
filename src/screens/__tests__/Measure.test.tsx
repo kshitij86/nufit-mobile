@@ -38,11 +38,26 @@ async function open(sex: "female" | "male" | null) {
 }
 
 const user = userEvent.setup();
-const next = () => screen.getByText(/^(Next site|Save baseline)$/);
+const next = () => screen.getByText(/^(Next site|Next: weight|Save baseline)$/);
 
 async function read(...values: string[]) {
   for (const [i, v] of values.entries()) await user.type(screen.getByLabelText(`reading ${i + 1} in inches`), v);
 }
+
+async function weigh(...values: string[]) {
+  for (const [i, v] of values.entries()) await user.type(screen.getByLabelText(`reading ${i + 1} in kilograms`), v);
+}
+
+async function measureAllSites() {
+  await user.press(screen.getByText("Start measuring"));
+  await user.press(screen.getByText("I’m ready — start measuring"));
+  for (const value of ["11", "30", "34", "36", "38", "21"]) {
+    await read(value, value);
+    await user.press(next());
+  }
+}
+
+const SITES = { arm: 11, waist: 30, tummy: 34, belowNavel: 36, hip: 38, thigh: 21 };
 
 beforeEach(() => jest.mocked(saveMeasurement).mockReset());
 
@@ -64,7 +79,7 @@ test("two readings that disagree ask for a third; the closest two are saved for 
   await user.press(screen.getByText("I’m ready — start measuring"));
 
   expect(screen.getByTestId("measure-figure-male-arm")).toBeTruthy();
-  expect(screen.getByText("1 of 6")).toBeTruthy();
+  expect(screen.getByText("1 of 7")).toBeTruthy();
   expect(next()).toBeDisabled();
   await read("11", "12");
   expect(screen.getByText(/1.0 in apart — more than ⅜ in/)).toBeTruthy();
@@ -79,6 +94,43 @@ test("two readings that disagree ask for a third; the closest two are saved for 
     await user.press(next());
   }
 
-  expect(saveMeasurement).toHaveBeenCalledWith({ arm: 11.1, waist: 30, tummy: 34, belowNavel: 36, hip: 38, thigh: 21 });
+  expect(screen.getByText("7 of 7")).toBeTruthy();
+  await weigh("78.4", "78.6");
+  await user.press(next());
+
+  expect(saveMeasurement).toHaveBeenCalledWith({ arm: 11.1, waist: 30, tummy: 34, belowNavel: 36, hip: 38, thigh: 21 }, 78.5);
+  expect(await screen.findByText("screen:MeasureDone")).toBeTruthy();
+});
+
+test("a reading takes at most 3 digits before the point and 2 after", async () => {
+  await open("female");
+  await user.press(screen.getByText("Start measuring"));
+  await user.press(screen.getByText("I’m ready — start measuring"));
+  const field = screen.getByLabelText("reading 1 in inches");
+  await user.type(field, "1234");
+  expect(field.props.value).toBe("123");
+  await user.clear(field);
+  await user.type(field, "66.888888");
+  expect(field.props.value).toBe("66.88");
+});
+
+test("the weigh-in comes last, with the scale figure and where to put the scale", async () => {
+  await open("male");
+  await measureAllSites();
+  expect(screen.getByTestId("measure-figure-male-weight")).toBeTruthy();
+  expect(screen.getByTestId("measure-floor")).toBeTruthy();
+  expect(next()).toBeDisabled();
+  await weigh("78.2", "78.8");
+  expect(screen.getByText(/0.6 kg apart — more than 0.2 kg/)).toBeTruthy();
+  await user.type(screen.getByLabelText("reading 3 in kilograms"), "78.7");
+  expect(screen.getByText("78.8 kg — the average of your two closest weigh-ins")).toBeTruthy();
+});
+
+test("without a scale, the measurements save with no weight", async () => {
+  jest.mocked(saveMeasurement).mockResolvedValue({} as Awaited<ReturnType<typeof saveMeasurement>>);
+  await open("female");
+  await measureAllSites();
+  await user.press(screen.getByText("No scale to hand? Save without weight"));
+  expect(saveMeasurement).toHaveBeenCalledWith(SITES, undefined);
   expect(await screen.findByText("screen:MeasureDone")).toBeTruthy();
 });

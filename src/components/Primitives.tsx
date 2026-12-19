@@ -135,13 +135,28 @@ export function StatChip({ value, label, tint = colors.blushTint, ink = colors.r
         backgroundColor: tint,
         borderRadius: 16,
         paddingVertical: 10,
-        paddingHorizontal: 12,
+        paddingHorizontal: 8,
         alignItems: "center",
+        justifyContent: "center",
         flex: 1,
+        minWidth: 0,
       }}
     >
-      <Text style={{ color: ink, fontFamily: "Outfit_700Bold", fontSize: 16 }}>{value}</Text>
-      <Text style={{ color: ink, fontFamily: "Nunito_600SemiBold", fontSize: 11, marginTop: 2 }}>{label}</Text>
+      {/* Long values ("Fortnightly") shrink to fit the chip rather than spill out of it. */}
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.6}
+        style={{ color: ink, fontFamily: "Outfit_700Bold", fontSize: 16, textAlign: "center", alignSelf: "stretch" }}
+      >
+        {value}
+      </Text>
+      <Text
+        numberOfLines={2}
+        style={{ color: ink, fontFamily: "Nunito_600SemiBold", fontSize: 11, marginTop: 2, textAlign: "center", alignSelf: "stretch" }}
+      >
+        {label}
+      </Text>
     </View>
   );
 }

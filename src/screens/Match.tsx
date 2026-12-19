@@ -1,12 +1,11 @@
-import React, { useEffect, useState } from "react";
-import { View, Text, Animated } from "react-native";
+import React from "react";
+import { View, Text } from "react-native";
 import { useNavigation } from "@react-navigation/native";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../theme/colors";
 import ScreenScaffold from "../components/ScreenScaffold";
 import { AccountHeader } from "../components/AccountButton";
 import PillButton, { TextButton } from "../components/PillButton";
-import { Body, Card, CheckBadge, Heading, StatChip } from "../components/Primitives";
+import { Body, Card, CheckBadge, StatChip } from "../components/Primitives";
 import ResourceState from "../components/ResourceState";
 import { findProgramme, useProgrammes } from "../services/programmes";
 import ProgrammeArt from "../components/ProgrammeArt";
@@ -18,18 +17,9 @@ export default function Match() {
   const { data } = useAppState();
   const programmes = useProgrammes();
   const programme = findProgramme(programmes.data, data.programmeId);
-  const [scale] = useState(() => new Animated.Value(0.7));
-
-  useEffect(() => {
-    Animated.sequence([
-      Animated.timing(scale, { toValue: 1.07, duration: 220, useNativeDriver: true }),
-      Animated.timing(scale, { toValue: 1, duration: 140, useNativeDriver: true }),
-    ]).start();
-  }, [scale]);
-
   if (!programme) {
     return (
-      <ScreenScaffold header={<AccountHeader back={false} />}>
+      <ScreenScaffold header={<AccountHeader />}>
         <ResourceState resource={programmes} minHeight={240} />
       </ScreenScaffold>
     );
@@ -37,40 +27,14 @@ export default function Match() {
 
   return (
     <ScreenScaffold
-      header={<AccountHeader back={false} />}
+      header={<AccountHeader />}
       footer={
         <>
-          <PillButton
-            label={`Continue with ${programme.name}`}
-            onPress={() => navigation.navigate("Checkout")}
-          />
-          <TextButton label="See all programmes" onPress={() => navigation.navigate("Plans")} />
+          <PillButton label="Continue" onPress={() => navigation.navigate("Checkout")} />
+          <TextButton label="See all programmes" onPress={() => navigation.goBack()} />
         </>
       }
     >
-      <Animated.View
-        style={{
-          alignSelf: "center",
-          transform: [{ scale }],
-          marginTop: 16,
-          marginBottom: 12,
-          width: 56,
-          height: 56,
-          borderRadius: 28,
-          backgroundColor: colors.rose,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Ionicons name="checkmark" size={30} color={colors.roseInk} />
-      </Animated.View>
-
-      <Heading size={24}>Based on your answers, start here.</Heading>
-      <Body style={{ marginTop: 10, marginBottom: 20 }}>
-        Dr. Kanika will still rewrite the detail after reading your intake — this is the track it starts
-        from.
-      </Body>
-
       <Card style={{ padding: 0, overflow: "hidden" }}>
         <ProgrammeArt programme={programme} style={{ height: 150 }} label />
         <View style={{ padding: 18 }}>

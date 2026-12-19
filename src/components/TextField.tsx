@@ -1,7 +1,12 @@
 import React, { useState } from "react";
-import { Text, TextInput, TextInputProps, View } from "react-native";
+import { Pressable, Text, TextInput, TextInputProps, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../theme/colors";
 
+/**
+ * A labelled text input. A password field (`secureTextEntry`) gets an eye button to show or hide
+ * what's typed; it starts hidden.
+ */
 export default function TextField({
   label,
   error,
@@ -17,6 +22,8 @@ export default function TextField({
   ref?: React.Ref<React.ComponentRef<typeof TextInput>>;
 }) {
   const [focused, setFocused] = useState(false);
+  const secret = !!props.secureTextEntry;
+  const [revealed, setRevealed] = useState(false);
   return (
     <View style={{ gap: 6 }}>
       <Text style={{ fontFamily: "Nunito_700Bold", fontSize: 13, color: colors.secondary }}>{label}</Text>
@@ -44,7 +51,19 @@ export default function TextField({
             color: colors.ink,
           }}
           {...props}
+          secureTextEntry={secret && !revealed}
         />
+        {secret && (
+          <Pressable
+            onPress={() => setRevealed((r) => !r)}
+            accessibilityRole="button"
+            accessibilityLabel={revealed ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+            hitSlop={8}
+            style={{ paddingHorizontal: 14, alignSelf: "stretch", justifyContent: "center" }}
+          >
+            <Ionicons name={revealed ? "eye-off-outline" : "eye-outline"} size={20} color={colors.muted} />
+          </Pressable>
+        )}
       </View>
       {(error || hint) && (
         <Text style={{ fontFamily: "Nunito_600SemiBold", fontSize: 12, color: error ? colors.coralInk : colors.muted }}>

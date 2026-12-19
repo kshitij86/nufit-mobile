@@ -62,7 +62,7 @@ export default function Plans() {
               </Text>
               <Text style={{ color: colors.ink, fontFamily: "Outfit_700Bold", fontSize: 16 }}>{p.name}</Text>
               <Text style={{ color: colors.muted, fontFamily: "Nunito_600SemiBold", fontSize: 13, marginTop: 2 }}>
-                {p.weeksLabel} · {p.priceLabel}
+                {p.weeksLabel}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.faint} />

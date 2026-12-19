@@ -1,6 +1,6 @@
 import { API_HOST } from "../../config";
 import { ApiError, NetworkError } from "../http";
-import { listMeasurements, saveMeasurement, siteErrorsOf, siteReading, siteValueError } from "../measurements";
+import { listMeasurements, saveMeasurement, siteErrorsOf, siteReading, siteValueError, weightReading, weightValueError } from "../measurements";
 import { logIn, logOut, onSessionExpired, SessionExpiredError } from "../session";
 import { FetchMock, jsonResponse, mockFetch, requestOf, tokens } from "../../test/fetchMock";
 
@@ -160,5 +160,21 @@ describe("siteReading", () => {
   test("blank and out-of-range readings don't count", () => {
     expect(siteReading(["0", "31", "abc"]).value).toBeNull();
     expect(siteReading(["130", "31", "31"]).value).toBe(31);
+  });
+});
+
+describe("weightReading", () => {
+  test("two weigh-ins within 0.2 kg give their average", () => {
+    expect(weightReading(["64.2", "64.3"])).toMatchObject({ value: 64.3, needsThird: false });
+  });
+
+  test("further apart asks for a third, and the closest two count", () => {
+    expect(weightReading(["64.2", "64.6"])).toMatchObject({ value: null, needsThird: true });
+    expect(weightReading(["64.2", "64.6", "64.1"]).value).toBe(64.2);
+  });
+
+  test("weights the API would refuse don't count", () => {
+    expect(weightValueError("400")).toMatch(/between 0 and 400/);
+    expect(weightReading(["0", "64", "64"]).value).toBe(64);
   });
 });

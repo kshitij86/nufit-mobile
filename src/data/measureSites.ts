@@ -89,9 +89,24 @@ export const measureSites: MeasureSite[] = [
   },
 ];
 
+/** The weigh-in after the six sites, in the same shape (written for the app, in the guide's style). */
+export const weighIn = {
+  name: "Weight",
+  lower: "weight",
+  cue: "Same scale, same spot, first thing in the morning",
+  steps: [
+    { title: "Set it up", detail: "Put the scale on a hard, flat floor — tiles or stone, not a rug or carpet. Wait for it to show 0.0 before you step on." },
+    { title: "Step on", detail: "Barefoot, after the toilet and before breakfast. Stand still in the middle, weight even on both feet, arms loose." },
+    { title: "Read it", detail: "Wait for the number to stop changing and read it to 0.1 kg. Step off, step back on, and read it again." },
+  ],
+  avoid: ["Rug or carpet", "Shoes or heavy clothes", "After eating or drinking", "Holding on to something"],
+  alt: "Standing barefoot and still on a bathroom scale on a hard floor, with a close-up of the display settling on the reading",
+};
+
 /** Set-up before the first site. */
 export const measurePrep: { title: string; detail: string }[] = [
   { title: "A soft, non-stretch tape", detail: "A tailor’s cloth or fibreglass tape — not a metal tape, string or a stretched old tape." },
+  { title: "Your usual bathroom scale", detail: "For the weigh-in at the end. Use the same scale every time — two scales can differ by a kilo." },
   { title: "Morning, before breakfast", detail: "After the toilet, before food or water. Same weekday and time every fortnight." },
   { title: "Bare skin, in front of a mirror", detail: "Measure on skin; one thin layer is fine for the hip. The mirror shows if the tape is level at the back." },
   { title: "Stand tall and relaxed", detail: "Feet together, weight even, arms loose at your sides. Don’t pull your tummy in." },

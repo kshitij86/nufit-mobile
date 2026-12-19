@@ -43,15 +43,33 @@ export function siteValueError(text: string): string | null {
   return null;
 }
 
+// The API's bounds for weight: kilograms, strictly between 0 and 400.
+export const WEIGHT_MAX_KG = 400;
+
+/** Why a typed weight can't be saved, or null if it can. */
+export function weightValueError(text: string): string | null {
+  const value = Number(text.trim().replace(",", "."));
+  if (!text.trim() || Number.isNaN(value)) return "Enter a number, like 64.2";
+  if (value <= 0 || value >= WEIGHT_MAX_KG) return `Enter a weight between 0 and ${WEIGHT_MAX_KG} kg`;
+  return null;
+}
+
+/** The server's 422 message for the weight, if any. */
+export function weightErrorOf(e: unknown): string | undefined {
+  return e instanceof ApiError ? e.fieldErrors.weight_kg || undefined : undefined;
+}
+
 export function parseSiteValue(text: string): number {
   return Number(text.trim().replace(",", "."));
 }
 
 /** How far apart two readings of a site can be and still agree: ⅜ inch (1 cm), rounded up. */
 export const READINGS_AGREE_WITHIN = 0.4;
+/** How far apart two weigh-ins can be and still agree, in kg. */
+export const WEIGHINS_AGREE_WITHIN = 0.2;
 
 export interface SiteReading {
-  /** The value to save: the average of the two closest readings, to 0.1 in, once they agree. */
+  /** The value to save: the average of the two closest readings, to 0.1, once they agree. */
   value: number | null;
   /** How far apart the two closest readings are, once there are two. */
   gap: number | null;
@@ -60,12 +78,12 @@ export interface SiteReading {
 }
 
 /**
- * The guide's rule for a site: read it twice; if the two are more than ⅜ in apart, read it a
- * third time and keep the two closest. Blank or out-of-range readings don't count.
+ * The guide's rule: read twice; if the two are further apart than `within`, read a third time and
+ * keep the two closest. Blank readings, and ones `error` rejects, don't count.
  */
-export function siteReading(readings: string[]): SiteReading {
+export function agreedReading(readings: string[], within: number, error: (text: string) => string | null): SiteReading {
   const values = readings
-    .filter((r) => r.trim() && siteValueError(r) === null)
+    .filter((r) => r.trim() && error(r) === null)
     .map(parseSiteValue)
     .sort((a, b) => a - b);
   if (values.length < 2) return { value: null, gap: null, needsThird: false };
@@ -74,12 +92,22 @@ export function siteReading(readings: string[]): SiteReading {
     if (values[i] - values[i - 1] < values[best] - values[best - 1]) best = i;
   }
   const gap = values[best] - values[best - 1];
-  const agree = gap <= READINGS_AGREE_WITHIN + 1e-9;
+  const agree = gap <= within + 1e-9;
   return {
     value: agree ? Math.round(((values[best] + values[best - 1]) / 2) * 10) / 10 : null,
     gap,
     needsThird: !agree && values.length === 2,
   };
+}
+
+/** A tape measurement: two readings within ⅜ in, or the closest two of three. */
+export function siteReading(readings: string[]): SiteReading {
+  return agreedReading(readings, READINGS_AGREE_WITHIN, siteValueError);
+}
+
+/** A weigh-in: two within 0.2 kg (step off and on again), or the closest two of three. */
+export function weightReading(readings: string[]): SiteReading {
+  return agreedReading(readings, WEIGHINS_AGREE_WITHIN, weightValueError);
 }
 
 /** The server's 422 messages, keyed by the app's site ids. */

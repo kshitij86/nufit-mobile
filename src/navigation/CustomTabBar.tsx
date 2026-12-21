@@ -15,19 +15,23 @@ const icons: Record<string, keyof typeof Ionicons.glyphMap> = {
 
 function TabItem({ label, focused, onPress }: { label: string; focused: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ flex: 1, alignItems: "center", gap: 4, paddingVertical: 6 }}>
-      <View
+    <View style={{ flex: 1, alignItems: "center", gap: 4, paddingVertical: 6 }}>
+      <Pressable
+        onPress={onPress}
+        hitSlop={{ top: 10, bottom: 10, left: 20, right: 20 }}
+        android_ripple={{ color: colors.blushTint, borderless: true, radius: 17 }}
         style={{
           width: 34,
           height: 34,
           borderRadius: 17,
+          overflow: "hidden",
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: focused ? colors.blushTint : "transparent",
         }}
       >
         <Ionicons name={icons[label]} size={18} color={focused ? colors.roseText : colors.muted} />
-      </View>
+      </Pressable>
       <Text
         style={{
           fontFamily: focused ? "Nunito_800ExtraBold" : "Nunito_600SemiBold",
@@ -37,7 +41,7 @@ function TabItem({ label, focused, onPress }: { label: string; focused: boolean;
       >
         {label}
       </Text>
-    </Pressable>
+    </View>
   );
 }
 

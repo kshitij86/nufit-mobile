@@ -65,6 +65,14 @@
           "color": "#EBA3B6",
           "defaultChannel": "general"
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "dynamic"
+          }
+        }
       ]
     ],
     "extra": {

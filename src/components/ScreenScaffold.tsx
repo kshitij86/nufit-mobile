@@ -1,4 +1,4 @@
-import React, { useEffect, useImperativeHandle, useRef } from "react";
+import React, { useContext, useEffect, useImperativeHandle, useRef } from "react";
 import {
   View,
   ScrollView,
@@ -10,11 +10,16 @@ import {
   NativeScrollEvent,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { BottomTabBarHeightContext } from "@react-navigation/bottom-tabs";
 import { colors } from "../theme/colors";
+import { isGlassAvailable } from "../theme/glass";
 import ScreenFade from "./ScreenFade";
 
 // Space kept between the focused field and the keyboard (or the footer above it).
 const KEYBOARD_GAP = 24;
+
+// Space between the end of the content and the floating glass tab bar.
+const TAB_BAR_GAP = 20;
 
 // Scrolls whichever input is focused into view while the keyboard is up: when the keyboard
 // opens, and again whenever focus moves to another field (e.g. "next" from password to confirm).
@@ -114,9 +119,12 @@ export default function ScreenScaffold({
   const contentRef = useRef<React.ComponentRef<typeof View>>(null);
   useImperativeHandle(scrollRef, () => innerScrollRef.current as React.ComponentRef<typeof ScrollView>, []);
   const onScroll = useKeepFocusedInputVisible(innerScrollRef, contentRef, scroll);
+  // Set only on tab screens, and only matters when the glass tab bar floats over them.
+  const tabBarHeight = useContext(BottomTabBarHeightContext);
+  const underTabBar = isGlassAvailable && tabBarHeight !== undefined;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: bg }} edges={edges}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: bg }} edges={underTabBar ? edges.filter((e) => e !== "bottom") : edges}>
       {/* Every screen avoids the keyboard here, so screens don't need their own KeyboardAvoidingView.
           "padding" on Android too: with edge-to-edge (always on from SDK 54) the window no longer resizes
           for the keyboard, and the padding only covers what the keyboard overlaps, so it never doubles up. */}
@@ -129,7 +137,7 @@ export default function ScreenScaffold({
               innerViewRef={contentRef}
               style={{ flex: 1 }}
               contentContainerStyle={[
-                { paddingHorizontal: 20, paddingBottom: footer ? 8 : 24, paddingTop: header ? 8 : 16 },
+                { paddingHorizontal: 20, paddingBottom: underTabBar ? tabBarHeight + TAB_BAR_GAP : footer ? 8 : 24, paddingTop: header ? 8 : 16 },
                 contentStyle,
               ]}
               showsVerticalScrollIndicator={false}

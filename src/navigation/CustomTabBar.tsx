@@ -1,17 +1,12 @@
-import React from "react";
-import { View, Text, Pressable } from "react-native";
-import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import React, { useContext } from "react";
+import { View, Text, Pressable, StyleSheet } from "react-native";
+import { BottomTabBarHeightCallbackContext, BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { GlassView, GlassContainer, isLiquidGlassAvailable } from "expo-glass-effect";
 import { colors } from "../theme/colors";
+import { isGlassAvailable } from "../theme/glass";
+import GlassSurface from "../components/GlassSurface";
 import { useAppState } from "../state/AppState";
-
-// Liquid Glass (UIGlassEffect/UIVisualEffectView) is only available on iOS 26+.
-// `expo-glass-effect` already falls back to a plain View everywhere else, but we
-// still need to branch on this so we supply a flat backgroundColor ourselves
-// where there's no real glass material to render.
-const isGlassAvailable = isLiquidGlassAvailable();
 
 const icons: Record<string, keyof typeof Ionicons.glyphMap> = {
   Today: "sunny",
@@ -20,8 +15,14 @@ const icons: Record<string, keyof typeof Ionicons.glyphMap> = {
   Journey: "trending-up",
 };
 
+const ADD_SIZE = 56;
 const BADGE_SIZE = 34;
 const BADGE_RADIUS = BADGE_SIZE / 2;
+
+// Translucent, so the glass bar still shows through the active tab's highlight.
+const ACTIVE_ON_GLASS = "rgba(235,163,182,0.35)";
+// Darker on glass, where content passes behind the labels.
+const idleColor = isGlassAvailable ? colors.secondary : colors.muted;
 
 function TabItem({ label, focused, onPress }: { label: string; focused: boolean; onPress: () => void }) {
   return (
@@ -31,10 +32,7 @@ function TabItem({ label, focused, onPress }: { label: string; focused: boolean;
         hitSlop={{ top: 10, bottom: 10, left: 20, right: 20 }}
         android_ripple={{ color: colors.blushTint, borderless: true, radius: BADGE_RADIUS }}
       >
-        <GlassView
-          glassEffectStyle={isGlassAvailable ? (focused ? "regular" : "none") : undefined}
-          tintColor={isGlassAvailable && focused ? colors.rose : undefined}
-          isInteractive={isGlassAvailable}
+        <View
           style={{
             width: BADGE_SIZE,
             height: BADGE_SIZE,
@@ -42,17 +40,17 @@ function TabItem({ label, focused, onPress }: { label: string; focused: boolean;
             overflow: "hidden",
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: isGlassAvailable ? undefined : focused ? colors.blushTint : "transparent",
+            backgroundColor: !focused ? "transparent" : isGlassAvailable ? ACTIVE_ON_GLASS : colors.blushTint,
           }}
         >
-          <Ionicons name={icons[label]} size={18} color={focused ? colors.roseText : colors.muted} />
-        </GlassView>
+          <Ionicons name={icons[label]} size={18} color={focused ? colors.roseText : idleColor} />
+        </View>
       </Pressable>
       <Text
         style={{
           fontFamily: focused ? "Nunito_800ExtraBold" : "Nunito_600SemiBold",
           fontSize: 11,
-          color: focused ? colors.roseText : colors.muted,
+          color: focused ? colors.roseText : idleColor,
         }}
       >
         {label}
@@ -63,75 +61,98 @@ function TabItem({ label, focused, onPress }: { label: string; focused: boolean;
 
 export default function CustomTabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const reportHeight = useContext(BottomTabBarHeightCallbackContext);
   const { setQuickLogOpen } = useAppState();
   const routes = state.routes;
   const left = routes.slice(0, 2);
   const right = routes.slice(2, 4);
 
+  const tabs = (
+    <>
+      {left.map((route, i) => (
+        <TabItem
+          key={route.key}
+          label={route.name}
+          focused={state.index === i}
+          onPress={() => navigation.navigate(route.name)}
+        />
+      ))}
+
+      <View style={{ width: 64, alignItems: "center", justifyContent: "center" }}>
+        <Pressable
+          onPress={() => setQuickLogOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Quick log"
+          style={isGlassAvailable ? undefined : { position: "absolute", bottom: 14 }}
+        >
+          <GlassSurface
+            fallbackColor={colors.rose}
+            tint={colors.rose}
+            interactive
+            style={[
+              { width: ADD_SIZE, height: ADD_SIZE, borderRadius: ADD_SIZE / 2, alignItems: "center", justifyContent: "center" },
+              !isGlassAvailable && {
+                shadowColor: colors.roseShadow,
+                shadowOpacity: 0.22,
+                shadowRadius: 14,
+                shadowOffset: { width: 0, height: 8 },
+                elevation: 6,
+              },
+            ]}
+          >
+            <Ionicons name="add" size={28} color={colors.roseInk} />
+          </GlassSurface>
+        </Pressable>
+      </View>
+
+      {right.map((route, i) => (
+        <TabItem
+          key={route.key}
+          label={route.name}
+          focused={state.index === i + 2}
+          onPress={() => navigation.navigate(route.name)}
+        />
+      ))}
+    </>
+  );
+
+  if (isGlassAvailable) {
+    // A capsule floating over the screens: content scrolls behind it and bends at its edges.
+    return (
+      <View
+        pointerEvents="box-none"
+        onLayout={(e) => reportHeight?.(e.nativeEvent.layout.height)}
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          paddingHorizontal: 16,
+          paddingBottom: Math.max(insets.bottom - 10, 12),
+        }}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center", paddingVertical: 4, paddingHorizontal: 8 }}>
+          <GlassSurface fallbackColor={colors.card} style={[StyleSheet.absoluteFill, { borderRadius: 36 }]} />
+          {tabs}
+        </View>
+      </View>
+    );
+  }
+
   return (
-    <GlassView
-      glassEffectStyle={isGlassAvailable ? "regular" : undefined}
-      tintColor={isGlassAvailable ? colors.card : undefined}
+    <View
+      onLayout={(e) => reportHeight?.(e.nativeEvent.layout.height)}
       style={{
         flexDirection: "row",
         alignItems: "center",
-        backgroundColor: isGlassAvailable ? undefined : colors.card,
+        backgroundColor: colors.card,
         paddingBottom: insets.bottom || 10,
         paddingTop: 8,
-        borderTopWidth: isGlassAvailable ? 0 : 1,
+        borderTopWidth: 1,
         borderTopColor: colors.hairline,
       }}
     >
-      {/* GlassContainer lets the badge, FAB and tab highlights morph into one
-          another as they approach, the way the system tab bar does on iOS 26+.
-          It's a no-op view everywhere else. */}
-      <GlassContainer
-        spacing={20}
-        style={{ flexDirection: "row", alignItems: "center", flex: 1 }}
-      >
-        {left.map((route, i) => (
-          <TabItem
-            key={route.key}
-            label={route.name}
-            focused={state.index === i}
-            onPress={() => navigation.navigate(route.name)}
-          />
-        ))}
-
-        <View style={{ width: 64, alignItems: "center" }}>
-          <Pressable onPress={() => setQuickLogOpen(true)} style={{ position: "absolute", bottom: 14 }}>
-            <GlassView
-              glassEffectStyle={isGlassAvailable ? "regular" : undefined}
-              tintColor={isGlassAvailable ? colors.rose : undefined}
-              isInteractive={isGlassAvailable}
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: 28,
-                backgroundColor: isGlassAvailable ? undefined : colors.rose,
-                alignItems: "center",
-                justifyContent: "center",
-                shadowColor: colors.roseShadow,
-                shadowOpacity: isGlassAvailable ? 0 : 0.22,
-                shadowRadius: 14,
-                shadowOffset: { width: 0, height: 8 },
-                elevation: isGlassAvailable ? 0 : 6,
-              }}
-            >
-              <Ionicons name="add" size={28} color={colors.roseInk} />
-            </GlassView>
-          </Pressable>
-        </View>
-
-        {right.map((route, i) => (
-          <TabItem
-            key={route.key}
-            label={route.name}
-            focused={state.index === i + 2}
-            onPress={() => navigation.navigate(route.name)}
-          />
-        ))}
-      </GlassContainer>
-    </GlassView>
+      {tabs}
+    </View>
   );
 }

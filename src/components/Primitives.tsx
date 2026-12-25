@@ -3,6 +3,8 @@ import { View, Text, ViewStyle, TextStyle, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { colors } from "../theme/colors";
+import { isGlassAvailable } from "../theme/glass";
+import GlassSurface from "./GlassSurface";
 
 export function Card({
   children,
@@ -85,20 +87,17 @@ export function BackButton({ onPress }: { onPress?: () => void }) {
       hitSlop={10}
       accessibilityRole="button"
       accessibilityLabel="Go back"
-      style={{
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: colors.card,
-        alignItems: "center",
-        justifyContent: "center",
-        shadowColor: "#2B2735",
-        shadowOpacity: 0.06,
-        shadowRadius: 8,
-        elevation: 1,
-      }}
     >
-      <Ionicons name="arrow-back" size={20} color={colors.ink} />
+      <GlassSurface
+        fallbackColor={colors.card}
+        interactive
+        style={[
+          { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+          !isGlassAvailable && { shadowColor: "#2B2735", shadowOpacity: 0.06, shadowRadius: 8, elevation: 1 },
+        ]}
+      >
+        <Ionicons name="arrow-back" size={20} color={colors.ink} />
+      </GlassSurface>
     </Pressable>
   );
 }

@@ -3,6 +3,7 @@ import { View, Text, Pressable } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../theme/colors";
+import GlassSurface from "./GlassSurface";
 import { useAuth } from "../state/Auth";
 import { useStreak } from "../services/journey";
 import { initialsOf } from "../services/user";
@@ -24,36 +25,29 @@ export default function TopBar({ title, subtitle }: { title: string; subtitle: s
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         {streak?.active && (
-          <Pressable
-            onPress={() => navigation.navigate("Streak")}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 6,
-              backgroundColor: colors.blushTint,
-              borderRadius: 999,
-              paddingVertical: 7,
-              paddingHorizontal: 12,
-            }}
-          >
-            <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.rose }} />
-            <Text style={{ fontFamily: "Nunito_800ExtraBold", fontSize: 12, color: colors.roseText }}>
-              {streak.days} steady
-            </Text>
+          <Pressable onPress={() => navigation.navigate("Streak")}>
+            <GlassSurface
+              fallbackColor={colors.blushTint}
+              tint={colors.blushTint}
+              interactive
+              style={{ flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12 }}
+            >
+              <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.rose }} />
+              <Text style={{ fontFamily: "Nunito_800ExtraBold", fontSize: 12, color: colors.roseText }}>
+                {streak.days} steady
+              </Text>
+            </GlassSurface>
           </Pressable>
         )}
-        <Pressable
-          onPress={() => navigation.navigate("Profile")}
-          style={{
-            width: 38,
-            height: 38,
-            borderRadius: 19,
-            backgroundColor: colors.ink,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Text style={{ color: "#fff", fontFamily: "Outfit_700Bold", fontSize: 13 }}>{initials}</Text>
+        <Pressable onPress={() => navigation.navigate("Profile")}>
+          <GlassSurface
+            fallbackColor={colors.ink}
+            tint={colors.ink}
+            interactive
+            style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" }}
+          >
+            <Text style={{ color: "#fff", fontFamily: "Outfit_700Bold", fontSize: 13 }}>{initials}</Text>
+          </GlassSurface>
         </Pressable>
       </View>
     </View>

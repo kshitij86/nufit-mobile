@@ -71,6 +71,15 @@
       "eas": {
         "projectId": "46d3a7d0-1edc-49bc-863e-404992a1cb48"
       }
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/46d3a7d0-1edc-49bc-863e-404992a1cb48",
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
     }
   }
 }

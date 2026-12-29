@@ -9,7 +9,7 @@ import ResourceState from "../components/ResourceState";
 import { useStreak } from "../services/journey";
 import { RootNav } from "../navigation/types";
 
-const dotColor = { full: colors.rose, partial: colors.amberStrong, missed: colors.hairline };
+const DAY_LABELS = ["6 days ago", "5 days ago", "4 days ago", "3 days ago", "2 days ago", "Yesterday", "Today"];
 
 export default function Streak() {
   const navigation = useNavigation<RootNav>();
@@ -67,8 +67,12 @@ export default function Streak() {
               </Text>
 
               <View style={{ flexDirection: "row", gap: 8 }}>
-                {streak.week.map((s, i) => (
-                  <View key={i} style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: dotColor[s] }} />
+                {streak.week.map((opened, i) => (
+                  <View
+                    key={i}
+                    accessibilityLabel={`${DAY_LABELS[i]}: ${opened ? "opened" : "missed"}`}
+                    style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: opened ? colors.rose : colors.hairline }}
+                  />
                 ))}
               </View>
             </>

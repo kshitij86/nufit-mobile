@@ -35,7 +35,6 @@ export default function DateField({
 }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [draft, setDraft] = useState<Date>(value ?? initialDate);
-  const insets = useSafeAreaInsets();
 
   const open = () => {
     Keyboard.dismiss();
@@ -93,50 +92,84 @@ export default function DateField({
       )}
 
       {Platform.OS === "ios" && (
-        <Modal visible={sheetOpen} transparent animationType="slide" onRequestClose={() => setSheetOpen(false)}>
-          <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.3)" }} onPress={() => setSheetOpen(false)} />
-          <View
-            style={{
-              backgroundColor: colors.card,
-              borderTopLeftRadius: 24,
-              borderTopRightRadius: 24,
-              paddingBottom: insets.bottom + 8,
-            }}
-          >
-            <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingTop: 16 }}>
-              <Pressable onPress={() => setSheetOpen(false)} hitSlop={10} accessibilityRole="button">
-                <Text style={{ fontFamily: "Nunito_600SemiBold", fontSize: 16, color: colors.secondary }}>Cancel</Text>
-              </Pressable>
-              <Text
-                style={{ flex: 1, textAlign: "center", fontFamily: "Outfit_700Bold", fontSize: 16, color: colors.ink }}
-              >
-                {label}
-              </Text>
-              <Pressable
-                onPress={() => {
-                  onChange(draft);
-                  setSheetOpen(false);
-                }}
-                hitSlop={10}
-                accessibilityRole="button"
-              >
-                <Text style={{ fontFamily: "Nunito_700Bold", fontSize: 16, color: colors.roseText }}>Done</Text>
-              </Pressable>
-            </View>
-            <DateTimePicker
-              value={draft}
-              mode="date"
-              display="spinner"
-              minimumDate={minimumDate}
-              maximumDate={maximumDate}
-              themeVariant="light"
-              textColor={colors.ink}
-              onValueChange={(_event, date) => setDraft(date)}
-              style={{ alignSelf: "stretch" }}
-            />
-          </View>
-        </Modal>
+        <PickerSheet
+          visible={sheetOpen}
+          title={label}
+          mode="date"
+          value={draft}
+          onChange={setDraft}
+          minimumDate={minimumDate}
+          maximumDate={maximumDate}
+          onCancel={() => setSheetOpen(false)}
+          onDone={() => {
+            onChange(draft);
+            setSheetOpen(false);
+          }}
+        />
       )}
     </View>
+  );
+}
+
+/** iOS: the wheel picker in a bottom sheet, with Cancel and Done. */
+export function PickerSheet({
+  visible,
+  title,
+  mode,
+  value,
+  onChange,
+  onCancel,
+  onDone,
+  minimumDate,
+  maximumDate,
+}: {
+  visible: boolean;
+  title: string;
+  mode: "date" | "time";
+  value: Date;
+  onChange: (date: Date) => void;
+  onCancel: () => void;
+  onDone: () => void;
+  minimumDate?: Date;
+  maximumDate?: Date;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onCancel}>
+      <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.3)" }} onPress={onCancel} />
+      <View
+        style={{
+          backgroundColor: colors.card,
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
+          paddingBottom: insets.bottom + 8,
+        }}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingTop: 16 }}>
+          <Pressable onPress={onCancel} hitSlop={10} accessibilityRole="button">
+            <Text style={{ fontFamily: "Nunito_600SemiBold", fontSize: 16, color: colors.secondary }}>Cancel</Text>
+          </Pressable>
+          <Text style={{ flex: 1, textAlign: "center", fontFamily: "Outfit_700Bold", fontSize: 16, color: colors.ink }}>
+            {title}
+          </Text>
+          <Pressable onPress={onDone} hitSlop={10} accessibilityRole="button">
+            <Text style={{ fontFamily: "Nunito_700Bold", fontSize: 16, color: colors.roseText }}>Done</Text>
+          </Pressable>
+        </View>
+        <DateTimePicker
+          value={value}
+          mode={mode}
+          display="spinner"
+          // en-US gives the 12-hour wheel with AM/PM whatever the phone's own setting.
+          locale={mode === "time" ? "en-US" : undefined}
+          minimumDate={minimumDate}
+          maximumDate={maximumDate}
+          themeVariant="light"
+          textColor={colors.ink}
+          onValueChange={(_event, date) => onChange(date)}
+          style={{ alignSelf: "stretch" }}
+        />
+      </View>
+    </Modal>
   );
 }

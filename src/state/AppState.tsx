@@ -2,7 +2,6 @@ import React, { createContext, useCallback, useContext, useMemo, useRef, useStat
 import { MoodId } from "../types";
 
 interface AppData {
-  quizAnswers: Record<string, string[]>;
   programmeId: string;
   paymentMethod: string;
   paymentId: string | null;
@@ -12,13 +11,11 @@ interface AppData {
   afterQuestionnaire: "Measure" | "MainTabs" | null;
   mood: MoodId | null;
   moodTags: string[];
-  water: number;
   dayTasksDone: Record<string, boolean>;
   sleepChecklist: Record<string, boolean>;
 }
 
 const initialData: AppData = {
-  quizAnswers: {},
   programmeId: "reset360",
   paymentMethod: "UPI · GPay, PhonePe",
   paymentId: null,
@@ -26,7 +23,6 @@ const initialData: AppData = {
   afterQuestionnaire: null,
   mood: null,
   moodTags: [],
-  water: 0.5,
   dayTasksDone: { "wake-water": true },
   sleepChecklist: {},
 };
@@ -39,9 +35,7 @@ interface ToastApi {
 interface AppContextValue {
   data: AppData;
   update: (patch: Partial<AppData>) => void;
-  setQuizAnswer: (qid: string, opts: string[]) => void;
   toggleDayTask: (id: string) => void;
-  addWater: () => void;
   toggleSleepStep: (id: string) => void;
   toast: ToastApi;
   quickLogOpen: boolean;
@@ -60,19 +54,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setData((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  const setQuizAnswer = useCallback((qid: string, opts: string[]) => {
-    setData((prev) => ({ ...prev, quizAnswers: { ...prev.quizAnswers, [qid]: opts } }));
-  }, []);
 
   const toggleDayTask = useCallback((id: string) => {
     setData((prev) => ({
       ...prev,
       dayTasksDone: { ...prev.dayTasksDone, [id]: !prev.dayTasksDone[id] },
     }));
-  }, []);
-
-  const addWater = useCallback(() => {
-    setData((prev) => ({ ...prev, water: Math.min(4, prev.water + 0.25) }));
   }, []);
 
   const toggleSleepStep = useCallback((id: string) => {
@@ -92,9 +79,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     () => ({
       data,
       update,
-      setQuizAnswer,
       toggleDayTask,
-      addWater,
       toggleSleepStep,
       toast: { message: toastMessage, show },
       quickLogOpen,
@@ -103,9 +88,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     [
       data,
       update,
-      setQuizAnswer,
       toggleDayTask,
-      addWater,
       toggleSleepStep,
       toastMessage,
       show,

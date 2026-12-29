@@ -57,7 +57,7 @@ function QuickAction({
 }
 
 export default function QuickLogSheet() {
-  const { quickLogOpen, setQuickLogOpen, addWater, toast } = useAppState();
+  const { quickLogOpen, setQuickLogOpen, toast } = useAppState();
   const navigation = useNavigation<RootNav>();
   const insets = useSafeAreaInsets();
   const [translateY] = useState(() => new Animated.Value(SCREEN_H));
@@ -117,18 +117,6 @@ export default function QuickLogSheet() {
               Two taps, no forms. Everything lands in your fortnightly review.
             </Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
-              <QuickAction
-                icon="water"
-                iconBg={colors.sky}
-                iconColor={colors.skyStrong}
-                title="Water"
-                subtitle="+250 ml"
-                onPress={() => {
-                  addWater();
-                  close();
-                  toast.show("250 ml added");
-                }}
-              />
               <QuickAction
                 icon="fast-food"
                 iconBg={colors.amberTint}

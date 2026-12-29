@@ -9,7 +9,6 @@ export type RootStackParamList = {
   /** Pre-fills the mobile number: `country` is its ISO code (India if left out), `phone` the digits without the country code. */
   Register: { phone?: string; country?: string } | undefined;
   Welcome: undefined;
-  Quiz: undefined;
   Match: undefined;
   Plans: undefined;
   AlmostThere: undefined;
@@ -26,7 +25,6 @@ export type RootStackParamList = {
   ExercisePlayer: { name: string; cue: string; video: StepVideo };
   Recipe: { recipeId: string };
   Sleep: undefined;
-  Circle: undefined;
   Milestones: undefined;
   Streak: undefined;
   Reminders: undefined;

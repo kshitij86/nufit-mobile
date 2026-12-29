@@ -35,6 +35,10 @@ export function formatInchesChange(delta: number): string {
   return `${formatSignedChange(delta)} in`;
 }
 
+export function formatKgChange(delta: number): string {
+  return `${formatSignedChange(delta)} kg`;
+}
+
 /** A YYYY-MM-DD date as "19 Jul 1992", read as a calendar date so no time zone can shift it. */
 export function formatBirthDate(isoDate: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);

@@ -8,6 +8,7 @@ import { AccountHeader } from "../components/AccountButton";
 import { Body, Heading } from "../components/Primitives";
 import ResourceState from "../components/ResourceState";
 import { useProgrammes } from "../services/programmes";
+import ProgrammeArt from "../components/ProgrammeArt";
 import { useAppState } from "../state/AppState";
 import { RootNav } from "../navigation/types";
 
@@ -45,14 +46,7 @@ export default function Plans() {
               shadowOffset: { width: 0, height: 3 },
             }}
           >
-            <View
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: 14,
-                backgroundColor: p.tintBg,
-              }}
-            />
+            <ProgrammeArt programme={p} style={{ width: 56, height: 56, borderRadius: 14 }} />
             <View style={{ flex: 1 }}>
               <Text
                 style={{
@@ -68,7 +62,7 @@ export default function Plans() {
               </Text>
               <Text style={{ color: colors.ink, fontFamily: "Outfit_700Bold", fontSize: 16 }}>{p.name}</Text>
               <Text style={{ color: colors.muted, fontFamily: "Nunito_600SemiBold", fontSize: 13, marginTop: 2 }}>
-                {p.weeksLabel} · {p.priceLabel}
+                {p.weeksLabel}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.faint} />

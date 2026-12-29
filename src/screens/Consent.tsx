@@ -26,10 +26,11 @@ const photoOptions: { id: PhotoConsent; label: string }[] = [
   { id: "faceShown", label: "Yes, my face may show" },
 ];
 
-function RadioList<T extends string>({ options, value, onChange }: {
+function RadioList<T extends string>({ options, value, onChange, disabled = false }: {
   options: { id: T; label: string }[];
   value: T;
   onChange: (v: T) => void;
+  disabled?: boolean;
 }) {
   return (
     <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
@@ -39,9 +40,11 @@ function RadioList<T extends string>({ options, value, onChange }: {
           <Pressable
             key={id}
             onPress={() => onChange(id)}
+            disabled={disabled}
             accessibilityRole="radio"
-            accessibilityState={{ selected: active }}
+            accessibilityState={{ selected: active, disabled }}
             style={{
+              opacity: disabled && !active ? 0.45 : 1,
               flexDirection: "row",
               alignItems: "center",
               gap: 12,
@@ -89,8 +92,8 @@ function NameLine() {
 }
 
 /**
- * Signed after paying, before the questionnaire. Members who've already sent the questionnaire
- * open it from Profile to see or change what they signed.
+ * Signed after paying, before the questionnaire. Once signed it can't be changed: members open it
+ * from Profile to see what they signed, read-only.
  */
 export default function Consent() {
   const questionnaire = useQuestionnaire();
@@ -104,6 +107,16 @@ export default function Consent() {
   return <ConsentForm signed={questionnaire.data.consent} questionnaireSent={!!questionnaire.data.submittedAt} />;
 }
 
+const signatureStyle = {
+  fontFamily: "Outfit_700Bold",
+  fontStyle: "italic",
+  fontSize: 20,
+  color: colors.ink,
+  borderBottomWidth: 1.5,
+  borderBottomColor: colors.hairline,
+  paddingVertical: 8,
+} as const;
+
 const formatDay = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 
 function ConsentForm({ signed, questionnaireSent }: { signed: SignedConsent | null; questionnaireSent: boolean }) {
@@ -115,6 +128,11 @@ function ConsentForm({ signed, questionnaireSent }: { signed: SignedConsent | nu
   const [busy, setBusy] = useState(false);
 
   const sign = async () => {
+    if (signed) {
+      // Already signed: nothing to save, just on to the questionnaire.
+      navigation.reset({ index: 0, routes: [{ name: "Questionnaire" }] });
+      return;
+    }
     if (!user || busy) return;
     setBusy(true);
     try {
@@ -125,7 +143,7 @@ function ConsentForm({ signed, questionnaireSent }: { signed: SignedConsent | nu
       return;
     }
     if (questionnaireSent) {
-      toast.show("Your consent is updated");
+      toast.show("Your consent is signed");
       navigation.goBack();
     } else {
       // Straight on to the questionnaire, with nothing behind it: the consent is done.
@@ -139,12 +157,15 @@ function ConsentForm({ signed, questionnaireSent }: { signed: SignedConsent | nu
     <ScreenScaffold
       header={<AccountHeader />}
       footer={
-        <PillButton
-          label={questionnaireSent ? "Save" : signed ? "Continue" : "Sign & continue"}
-          disabled={!user || signature.trim().length === 0}
-          loading={busy}
-          onPress={() => void sign()}
-        />
+        // Signed and the questionnaire sent: read-only, nothing to do but go back.
+        signed && questionnaireSent ? undefined : (
+          <PillButton
+            label={signed ? "Continue" : questionnaireSent ? "Sign" : "Sign & continue"}
+            disabled={!signed && (!user || signature.trim().length === 0)}
+            loading={busy}
+            onPress={() => void sign()}
+          />
+        )
       }
     >
       <Eyebrow>Before we design your programme</Eyebrow>
@@ -167,36 +188,38 @@ function ConsentForm({ signed, questionnaireSent }: { signed: SignedConsent | nu
           options={photoOptions}
           value={photoConsent}
           onChange={setPhotoConsent}
+          disabled={!!signed}
         />
       </Card>
 
       <Card style={{ gap: 4 }}>
-        <Body color={colors.ink}>Type your full name to sign</Body>
-        <TextInput
-          value={signature}
-          // Return finishes signing rather than inserting a line break.
-          onChangeText={(t) => setSignature(t.replace(/[\r\n]+/g, " "))}
-          placeholder="Your full name"
-          maxLength={NAME_MAX_LENGTH * 2 + 1}
-          autoCapitalize="words"
-          autoCorrect={false}
-          multiline
-          submitBehavior="blurAndSubmit"
-          returnKeyType="done"
-          placeholderTextColor={colors.faint}
-          style={{
-            fontFamily: "Outfit_700Bold",
-            fontStyle: "italic",
-            fontSize: 20,
-            color: colors.ink,
-            borderBottomWidth: 1.5,
-            borderBottomColor: colors.hairline,
-            paddingVertical: 8,
-          }}
-        />
+        <Body color={colors.ink}>{signed ? "Signed by" : "Type your full name to sign"}</Body>
+        {signed ? (
+          <Text style={[signatureStyle, { borderBottomColor: "transparent" }]}>{signed.signature}</Text>
+        ) : (
+          <TextInput
+            value={signature}
+            // Return finishes signing rather than inserting a line break.
+            onChangeText={(t) => setSignature(t.replace(/[\r\n]+/g, " "))}
+            placeholder="Your full name"
+            maxLength={NAME_MAX_LENGTH * 2 + 1}
+            autoCapitalize="words"
+            autoCorrect={false}
+            multiline
+            submitBehavior="blurAndSubmit"
+            returnKeyType="done"
+            placeholderTextColor={colors.faint}
+            style={signatureStyle}
+          />
+        )}
         <Text style={{ fontFamily: "Nunito_600SemiBold", color: colors.muted, fontSize: 12, marginTop: 10 }}>
           {signed ? `Signed ${signedOn}` : `Signing ${signedOn}`} · timestamp recorded
         </Text>
+        {signed && (
+          <Text style={{ fontFamily: "Nunito_600SemiBold", color: colors.muted, fontSize: 12, marginTop: 4 }}>
+            A signed consent can’t be changed. Contact the clinic if something needs correcting.
+          </Text>
+        )}
       </Card>
     </ScreenScaffold>
   );

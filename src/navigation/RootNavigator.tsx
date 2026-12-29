@@ -6,7 +6,6 @@ import { memberStartRoute, stageFor } from "./flow";
 import Login from "../screens/Login";
 import Register from "../screens/Register";
 import Welcome from "../screens/Welcome";
-import Quiz from "../screens/Quiz";
 import Match from "../screens/Match";
 import Plans from "../screens/Plans";
 import Consent from "../screens/Consent";
@@ -21,7 +20,6 @@ import Player from "../screens/Player";
 import ExercisePlayer from "../screens/ExercisePlayer";
 import Recipe from "../screens/Recipe";
 import Sleep from "../screens/Sleep";
-import Circle from "../screens/Circle";
 import Milestones from "../screens/Milestones";
 import Streak from "../screens/Streak";
 import Reminders from "../screens/Reminders";
@@ -70,7 +68,6 @@ function OnboardingNavigator() {
   return (
     <Stack.Navigator initialRouteName="Welcome" screenOptions={screenOptions}>
       <Stack.Screen name="Welcome" component={Welcome} />
-      <Stack.Screen name="Quiz" component={Quiz} />
       <Stack.Screen name="Match" component={Match} />
       <Stack.Screen name="Plans" component={Plans} />
       <Stack.Screen name="Checkout" component={Checkout} />
@@ -109,7 +106,6 @@ function MemberNavigator({ initialRouteName }: { initialRouteName: MemberStartRo
       <Stack.Screen name="ExercisePlayer" component={ExercisePlayer} options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
       <Stack.Screen name="Recipe" component={Recipe} />
       <Stack.Screen name="Sleep" component={Sleep} />
-      <Stack.Screen name="Circle" component={Circle} />
       <Stack.Screen name="Milestones" component={Milestones} />
       <Stack.Screen name="Streak" component={Streak} options={{ presentation: "fullScreenModal" }} />
       <Stack.Screen name="Reminders" component={Reminders} />

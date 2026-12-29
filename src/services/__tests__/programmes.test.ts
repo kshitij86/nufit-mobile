@@ -1,5 +1,5 @@
 import { API_HOST } from "../../config";
-import { fetchProgrammes, findProgramme, toProgramme } from "../programmes";
+import { fetchProgrammes, findProgramme, programmeArtFor, toProgramme } from "../programmes";
 import { jsonResponse, mockFetch, requestOf } from "../../test/fetchMock";
 
 const plan = (id: string, overrides: Record<string, unknown> = {}) => ({
@@ -53,5 +53,27 @@ describe("findProgramme", () => {
     expect(findProgramme(list, "pcos")!.id).toBe("reset360");
     expect(findProgramme([list[0]], "pcos")!.id).toBe("kids-growth");
     expect(findProgramme(undefined, "reset360")).toBeUndefined();
+  });
+});
+
+describe("programmeArtFor", () => {
+  // The programmes and categories as the clinic has them in the admin console.
+  test.each([
+    ["Weight management", "Reset 360", "reset360"],
+    ["Posture & pain", "Posture & Pain Relief", "posture"],
+    ["Pregnancy", "Trimester-based Pregnancy", "pregnancy"],
+    ["Post-pregnancy", "Post-pregnancy Body Reshaping", "postpregnancy"],
+    ["Peri-menopause", "Peri-menopausal Weight & Hormone", "perimenopause"],
+    ["Geriatric", "Geriatric Weight, Strength & Mobility", "geriatric"],
+    ["Lifestyle & metabolic", "Lifestyle for Metabolic Health", "metabolic"],
+    ["Kids", "Kids Growth", "kidsgrowth"],
+    ["Kids", "Kids Sports & Athletics", "kidssports"],
+  ])("%s · %s → %s", (category, name, art) => {
+    expect(programmeArtFor(category, name)).toBe(art);
+  });
+
+  test("falls back to the name, and to none", () => {
+    expect(programmeArtFor("", "Postpartum Reset")).toBe("postpregnancy");
+    expect(programmeArtFor("Digestive health", "Gut Reset")).toBeNull();
   });
 });

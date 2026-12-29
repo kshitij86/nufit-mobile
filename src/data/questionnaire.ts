@@ -136,21 +136,6 @@ export const steps: Step[] = [
     ],
   },
   {
-    key: "target",
-    section: "you",
-    heading: () => "What's your target?",
-    fields: [
-      {
-        type: "choice",
-        field: "target",
-        options: [
-          { id: "three_month_weight", label: "A 3-month plan", sub: "For weight loss or weight gain" },
-          { id: "one_time_health", label: "A one-time plan", sub: "For another health issue" },
-        ],
-      },
-    ],
-  },
-  {
     key: "bodyType",
     section: "you",
     heading: () => "Which body shape is closest to yours?",
@@ -707,6 +692,21 @@ export function setPath<T>(obj: T, path: string, value: unknown): T {
 }
 
 /** True when an answer is still missing. */
+/** The API's accepted range for each numeric answer; outside it, the whole save is rejected. */
+const NUMBER_LIMITS: Record<string, { min: number; max: number; minExclusive?: boolean }> = {
+  heightCm: { min: 0, max: 260, minExclusive: true },
+  weightKg: { min: 0, max: 400, minExclusive: true },
+  weightGoalKg: { min: 0, max: 200, minExclusive: true },
+  pastAttemptKg: { min: 0, max: 200 },
+  regainedKg: { min: 0, max: 200 },
+};
+
+export function inRange(field: string, value: unknown): boolean {
+  const limit = NUMBER_LIMITS[field];
+  if (!limit || typeof value !== "number") return true;
+  return Number.isFinite(value) && (limit.minExclusive ? value > limit.min : value >= limit.min) && value <= limit.max;
+}
+
 export function isBlank(value: unknown): boolean {
   return value == null || (typeof value === "string" && value.trim() === "") || (Array.isArray(value) && value.length === 0);
 }
@@ -726,7 +726,7 @@ export function isAnswered(field: Field, c: Ctx, uploads: Uploads): boolean {
     case "notice":
       return true;
     case "heightWeight":
-      return c.a.heightCm != null && c.a.weightKg != null;
+      return c.a.heightCm != null && c.a.weightKg != null && inRange("heightCm", c.a.heightCm) && inRange("weightKg", c.a.weightKg);
     case "meals":
       return c.a.meals.some((m) => m.items.trim() !== "");
     case "photos":
@@ -742,7 +742,7 @@ export function isAnswered(field: Field, c: Ctx, uploads: Uploads): boolean {
       return typeof v === "number" && v >= (field.answerMin ?? field.min);
     }
     default:
-      return !isBlank(of(c, field.field));
+      return !isBlank(of(c, field.field)) && inRange(field.field, of(c, field.field));
   }
 }
 

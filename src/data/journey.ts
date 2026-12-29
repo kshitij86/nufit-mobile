@@ -5,7 +5,3 @@ export const adherence14: ("full" | "partial" | "missed")[] = [
 
 export const sleepWeek = [62, 78, 54, 88, 70, 92, 74];
 export const sleepDays = ["M", "T", "W", "T", "F", "S", "S"];
-
-export const streakWeek: ("full" | "partial" | "missed")[] = [
-  "full", "full", "missed", "full", "full", "partial", "full",
-];

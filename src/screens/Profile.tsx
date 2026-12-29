@@ -116,7 +116,6 @@ export default function Profile() {
     },
     { label: "Consent & documents", meta: "Signed", screen: "Consent" },
     { label: "Nudges", meta: reminders ? `${reminders.filter((r) => r.enabled).length} on` : "", screen: "Reminders" },
-    { label: "Your circle", meta: "8 members", screen: "Circle" },
   ];
 
   return (

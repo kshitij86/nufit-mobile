@@ -35,6 +35,8 @@ export interface ProgrammeStatus {
   /** "30 Oct", or null when no review is due before the programme ends. */
   nextReview: string | null;
   coach: string | null;
+  /** The programme's general first days, followed until the member's own plan is published; null when none is running. */
+  prePlan: { day: number; totalDays: number } | null;
 }
 
 const STATES: ProgrammeState[] = ["none", "awaiting_plan", "scheduled", "active", "completed"];
@@ -48,6 +50,7 @@ type ProgrammeResponse = {
   total_days?: unknown;
   next_review_on?: unknown;
   coach?: { name?: unknown } | null;
+  pre_plan?: { day?: unknown; total_days?: unknown } | null;
 } | null;
 
 const textOrNull = (value: unknown) => (typeof value === "string" && value ? value : null);
@@ -56,6 +59,7 @@ export async function fetchProgrammeStatus(now = new Date()): Promise<ProgrammeS
   const raw = await authGet<ProgrammeResponse>(`${USERS_BASE_URL}/me/programme`, { fallbackError: LOAD_ERROR });
   if (!raw || !STATES.includes(raw.status as ProgrammeState)) throw new ApiError(LOAD_ERROR, 200);
   const nextReview = textOrNull(raw.next_review_on);
+  const pre = raw.pre_plan;
   return {
     status: raw.status as ProgrammeState,
     programmeId: textOrNull(raw.programme?.id),
@@ -66,6 +70,7 @@ export async function fetchProgrammeStatus(now = new Date()): Promise<ProgrammeS
     weekday: now.toLocaleDateString("en-IN", { weekday: "long" }),
     nextReview: nextReview ? formatCalendarDay(nextReview) : null,
     coach: textOrNull(raw.coach?.name),
+    prePlan: typeof pre?.day === "number" && typeof pre.total_days === "number" ? { day: pre.day, totalDays: pre.total_days } : null,
   };
 }
 

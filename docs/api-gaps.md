@@ -69,6 +69,9 @@ programme (e.g. Divya Menon).
   plan; e.g. Vikram Arora), `scheduled` (starts later), `active`, `paused`,
   `expiring`, `completed`. The app needs it to choose between the programme card,
   "your plan is being prepared", or the "find my programme" flow.
+- `pre_plan` (live): `{ "day": 2, "total_days": 5 }` while an `awaiting_plan`
+  member follows the programme's pre-plan, else null. Day 1 is the day they first
+  sent the questionnaire. `/plan/today` and `/workouts/*` serve its workouts.
 - Return `200` with `"status": "none"` and nulls rather than `404`, so "no
   programme" isn't treated as an error.
 - `day` uses the member's local calendar day. Send `start_date` as well so the

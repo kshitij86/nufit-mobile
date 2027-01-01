@@ -52,6 +52,7 @@ describe("fetchProgrammeStatus", () => {
       weekday: "Wednesday",
       nextReview: "30 Oct",
       coach: "Dr. Kanika",
+      prePlan: null,
     });
   });
 
@@ -70,7 +71,12 @@ describe("fetchProgrammeStatus", () => {
 
     const status = await fetchProgrammeStatus();
 
-    expect(status).toMatchObject({ status: "awaiting_plan", day: 0, nextReview: null, coach: null });
+    expect(status).toMatchObject({ status: "awaiting_plan", day: 0, nextReview: null, coach: null, prePlan: null });
+  });
+
+  test("reads the pre-plan a waiting member follows", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { status: "awaiting_plan", pre_plan: { day: 2, total_days: 5 } }));
+    expect((await fetchProgrammeStatus()).prePlan).toEqual({ day: 2, totalDays: 5 });
   });
 
   test("rejects an unknown status", async () => {

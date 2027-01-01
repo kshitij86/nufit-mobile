@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback } from "react";
 import { View, Text, Pressable } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,6 +10,8 @@ import ResourceState from "../../components/ResourceState";
 import { useWeekSessions } from "../../services/workouts";
 import { TabNav } from "../../navigation/types";
 import { useReloadOnFocus } from "../../navigation/useReloadOnFocus";
+import { useProgrammeStatus } from "../../services/journey";
+import PrePlanCard from "../../components/today/PrePlanCard";
 import { useQuestionnaire } from "../../services/questionnaire";
 
 /** YYYY-MM-DD in the device's time zone, comparable with session ids. */
@@ -20,8 +22,17 @@ function localIsoDate(d: Date): string {
 export default function Move() {
   const navigation = useNavigation<TabNav>();
   const sessions = useWeekSessions();
-  useReloadOnFocus(sessions.reload);
+  const programme = useProgrammeStatus();
+  const { reload: reloadSessions } = sessions;
+  const { reload: reloadProgramme } = programme;
+  useReloadOnFocus(
+    useCallback(() => {
+      reloadSessions();
+      reloadProgramme();
+    }, [reloadSessions, reloadProgramme])
+  );
   const week = sessions.data ?? [];
+  const prePlan = programme.data?.prePlan;
   const todayIndex = week.findIndex((s) => s.state === "Today");
   // Today's session, else the next one this week. `week` is in date order.
   const featured = todayIndex >= 0 ? week[todayIndex] : week.find((s) => s.id > localIsoDate(new Date()));
@@ -29,6 +40,7 @@ export default function Move() {
 
   return (
     <ScreenScaffold header={<TopBar title="Move" subtitle="This week's movement" />}>
+      {prePlan && <PrePlanCard {...prePlan} />}
       {!sessions.data && <ResourceState resource={sessions} />}
       {sessions.data && week.length === 0 && (
         <Card style={{ marginTop: 14, marginBottom: 14 }}>

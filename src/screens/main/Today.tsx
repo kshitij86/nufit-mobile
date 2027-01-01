@@ -9,6 +9,7 @@ import { Body, Card, CheckBadge, ProgressBar } from "../../components/Primitives
 import ResourceState from "../../components/ResourceState";
 import { useTodayPlan } from "../../services/diet";
 import { isWeightManagement, useQuestionnaire } from "../../services/questionnaire";
+import PrePlanCard from "../../components/today/PrePlanCard";
 import PlanInPreparation from "../../components/today/PlanInPreparation";
 import { ProgrammeState, ProgrammeStatus, useProgrammeStatus } from "../../services/journey";
 import { moodById } from "../../data/moods";
@@ -71,6 +72,7 @@ export default function Today() {
           onMeasure={questionnaire && isWeightManagement(questionnaire.answers) ? () => navigation.navigate("Measure") : undefined}
         />
       )}
+      {preparing && status.prePlan && <PrePlanCard {...status.prePlan} />}
       <Pressable onPress={() => navigation.navigate("Mood")}>
         <Card bg={mood.bg} style={{ marginTop: 14, marginBottom: 14 }}>
           <Text style={{ fontFamily: "Nunito_800ExtraBold", fontSize: 11, letterSpacing: 1, textTransform: "uppercase", color: colors.ink, marginBottom: 6 }}>

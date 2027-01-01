@@ -27,6 +27,10 @@ interface UserResponse {
   gender?: unknown;
 }
 
+/** The gender given at registration, when it settles which questions and body figure apply. */
+export const registeredSexOf = (user: Pick<CurrentUser, "gender"> | null): "female" | "male" | null =>
+  user?.gender === "female" || user?.gender === "male" ? user.gender : null;
+
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
 export async function fetchCurrentUser(): Promise<CurrentUser> {

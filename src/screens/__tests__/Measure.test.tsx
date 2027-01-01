@@ -11,6 +11,8 @@ import { useQuestionnaire } from "../../services/questionnaire";
 
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 jest.mock("../../state/AppState", () => ({ useAppState: () => ({ data: { gender: null } }) }));
+let mockGender: string | null = null;
+jest.mock("../../state/Auth", () => ({ useAuth: () => ({ user: { gender: mockGender } }) }));
 jest.mock("../../services/questionnaire", () => ({ useQuestionnaire: jest.fn(), isWeightManagement: () => true }));
 jest.mock("../../services/measurements", () => ({
   ...jest.requireActual("../../services/measurements"),
@@ -49,7 +51,6 @@ async function weigh(...values: string[]) {
 }
 
 async function measureAllSites() {
-  await user.press(screen.getByText("Start measuring"));
   await user.press(screen.getByText("I’m ready — start measuring"));
   for (const value of ["11", "30", "34", "36", "38", "21"]) {
     await read(value, value);
@@ -59,23 +60,29 @@ async function measureAllSites() {
 
 const SITES = { arm: 11, waist: 30, tummy: 34, belowNavel: 36, hip: 38, thigh: 21 };
 
-beforeEach(() => jest.mocked(saveMeasurement).mockReset());
+beforeEach(() => {
+  mockGender = null;
+  jest.mocked(saveMeasurement).mockReset();
+});
 
-test("the body model starts as the questionnaire's sex and can be changed", async () => {
-  await open("male");
-  expect(screen.getByRole("radio", { name: /Male/ })).toBeSelected();
-  await user.press(screen.getByRole("radio", { name: /Female/ }));
-  await user.press(screen.getByText("Start measuring"));
+test.each([
+  ["male", "female", "male"],
+  ["female", null, "female"],
+  ["prefer_not_to_say", "male", "male"],
+  [null, "male", "male"],
+] as const)("registered %s, questionnaire %s: the guide shows the %s figure without asking", async (gender, sex, figure) => {
+  mockGender = gender;
+  await open(sex);
+  expect(screen.queryByRole("radio")).toBeNull();
   expect(screen.getByText("Two minutes of set-up makes every number count.")).toBeTruthy();
   expect(screen.getByTestId("measure-tension")).toBeTruthy();
   await user.press(screen.getByText("I’m ready — start measuring"));
-  expect(screen.getByTestId("measure-figure-female-arm")).toBeTruthy();
+  expect(screen.getByTestId(`measure-figure-${figure}-arm`)).toBeTruthy();
 });
 
 test("two readings that disagree ask for a third; the closest two are saved for each site", async () => {
   jest.mocked(saveMeasurement).mockResolvedValue({} as Awaited<ReturnType<typeof saveMeasurement>>);
   await open("male");
-  await user.press(screen.getByText("Start measuring"));
   await user.press(screen.getByText("I’m ready — start measuring"));
 
   expect(screen.getByTestId("measure-figure-male-arm")).toBeTruthy();
@@ -104,7 +111,6 @@ test("two readings that disagree ask for a third; the closest two are saved for 
 
 test("a reading takes at most 3 digits before the point and 2 after", async () => {
   await open("female");
-  await user.press(screen.getByText("Start measuring"));
   await user.press(screen.getByText("I’m ready — start measuring"));
   const field = screen.getByLabelText("reading 1 in inches");
   await user.type(field, "1234");

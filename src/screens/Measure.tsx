@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, Text, TextInput, Pressable, ScrollView } from "react-native";
-import Animated, { FadeIn, FadeInDown, LinearTransition } from "react-native-reanimated";
+import { View, Text, TextInput, ScrollView } from "react-native";
+import Animated, { FadeInDown, LinearTransition } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { colors } from "../theme/colors";
@@ -10,9 +10,11 @@ import { BackButton, Body, Eyebrow, Heading } from "../components/Primitives";
 import { FloorFigure, SiteFigure, TensionFigure, WeightFigure } from "../components/MeasureArt";
 import { measurePrep, measureSites, weighIn } from "../data/measureSites";
 import { useAppState } from "../state/AppState";
+import { useAuth } from "../state/Auth";
 import { isWeightManagement, useQuestionnaire } from "../services/questionnaire";
 import { RootNav } from "../navigation/types";
 import { userMessage } from "../services/http";
+import { registeredSexOf } from "../services/user";
 import {
   saveMeasurement,
   siteErrorsOf,
@@ -29,14 +31,9 @@ import { MeasureSiteId } from "../types";
 import type { BodyModel } from "../assets/measureArt";
 import { measurementInput } from "../utils/numericInput";
 
-type Step = "model" | "prep" | "sites";
+type Step = "prep" | "sites";
 type Readings = [string, string, string];
 const NO_READINGS: Readings = ["", "", ""];
-
-const MODELS: { id: BodyModel; label: string; sub: string; tint: string; dot: string; ink: string }[] = [
-  { id: "female", label: "Female", sub: "Hip-dominant landmarks", tint: "#FBEBE9", dot: "#EDA9A0", ink: "#A8564C" },
-  { id: "male", label: "Male", sub: "Chest-dominant landmarks", tint: "#E6EEFC", dot: "#9CC0EE", ink: "#3A6AA8" },
-];
 
 const rise = FadeInDown.duration(300);
 
@@ -61,65 +58,7 @@ function Numbered({ n, size = 26, children }: { n: number; size?: number; childr
   );
 }
 
-function ModelStep({ model, onPick, optional }: { model: BodyModel; onPick: (m: BodyModel) => void; optional: boolean }) {
-  return (
-    <Animated.View entering={rise} style={{ gap: 10 }}>
-      <Eyebrow>Last thing before measuring</Eyebrow>
-      <Heading size={27}>Which body model should the guide use?</Heading>
-      <Body size={14} style={{ marginBottom: 8 }}>
-        This only changes the figure the measurement guide is drawn on. Your programme is written from your intake, not from this.
-      </Body>
-      {MODELS.map((m) => {
-        const selected = model === m.id;
-        return (
-          <Pressable
-            key={m.id}
-            onPress={() => onPick(m.id)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected }}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 14,
-              padding: 14,
-              borderRadius: 24,
-              backgroundColor: m.tint,
-              borderWidth: 2,
-              borderColor: selected ? m.dot : "transparent",
-            }}
-          >
-            <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: m.dot, alignItems: "center", justifyContent: "center" }}>
-              {selected && (
-                <Animated.View entering={FadeIn.duration(200)}>
-                  <Ionicons name="checkmark" size={22} color={colors.white} />
-                </Animated.View>
-              )}
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: "Outfit_600SemiBold", fontSize: 19, color: m.ink }}>{m.label}</Text>
-              <Text style={{ fontFamily: "Nunito_600SemiBold", fontSize: 12, color: colors.secondary, marginTop: 2 }}>{m.sub}</Text>
-            </View>
-          </Pressable>
-        );
-      })}
-      <View style={{ backgroundColor: colors.amberTint, borderRadius: 20, padding: 14, marginTop: 4 }}>
-        <Body size={13} color={colors.amberInk}>
-          Pregnant or postpartum? Use the female model — Dr. Kanika adds the trimester-specific sites at your first review.
-        </Body>
-      </View>
-      {optional && (
-        <View style={{ flexDirection: "row", gap: 10, backgroundColor: colors.blushTint, borderRadius: 20, padding: 14 }}>
-          <Ionicons name="information-circle-outline" size={20} color={colors.roseText} />
-          <Body size={13} color={colors.roseInk} style={{ flex: 1 }}>
-            Measurements are only needed for weight-management programmes, so this is optional for you.
-          </Body>
-        </View>
-      )}
-    </Animated.View>
-  );
-}
-
-function PrepStep() {
+function PrepStep({ optional }: { optional: boolean }) {
   return (
     <Animated.View entering={rise}>
       <Eyebrow>Before you measure</Eyebrow>
@@ -127,6 +66,14 @@ function PrepStep() {
       <Body size={13.5} style={{ marginTop: 8, marginBottom: 14 }}>
         Dr. Kanika compares these six numbers and your weight every fortnight, so measuring the same way each time matters more than anything else.
       </Body>
+      {optional && (
+        <View style={{ flexDirection: "row", gap: 10, backgroundColor: colors.blushTint, borderRadius: 20, padding: 14, marginBottom: 14 }}>
+          <Ionicons name="information-circle-outline" size={20} color={colors.roseText} />
+          <Body size={13} color={colors.roseInk} style={{ flex: 1 }}>
+            Measurements are only needed for weight-management programmes, so this is optional for you.
+          </Body>
+        </View>
+      )}
       <View style={{ backgroundColor: colors.blushTint, borderRadius: 22, paddingTop: 12, paddingBottom: 10, paddingHorizontal: 6 }}>
         <Text style={{ fontFamily: "Nunito_800ExtraBold", fontSize: 12, color: colors.roseInk, paddingHorizontal: 12, marginBottom: 4 }}>
           How tight should the tape be?
@@ -334,11 +281,12 @@ function StopStep({ stop, model, readings, setReading, serverError, editable }: 
 export default function Measure() {
   const navigation = useNavigation<RootNav>();
   const { data } = useAppState();
+  const { user } = useAuth();
   const answers = useQuestionnaire().data?.answers;
   const history = useMeasurements();
-  const [step, setStep] = useState<Step>("model");
-  const [picked, setPicked] = useState<BodyModel | null>(null);
-  const model: BodyModel = picked ?? answers?.sex ?? data.gender ?? "female";
+  const [step, setStep] = useState<Step>("prep");
+  // Never asked here: registration has it, and the questionnaire asks anyone who left it out.
+  const model: BodyModel = registeredSexOf(user) ?? answers?.sex ?? data.gender ?? "female";
   const [siteIndex, setSiteIndex] = useState(0);
   const [readings, setReadings] = useState<Partial<Record<StopId, Readings>>>({});
   const [siteErrors, setSiteErrors] = useState<Partial<Record<StopId, string>>>({});
@@ -397,7 +345,6 @@ export default function Measure() {
   };
 
   const onNext = () => {
-    if (step === "model") return setStep("prep");
     if (step === "prep") return setStep("sites");
     if (siteValue === null) return;
     // A site fixed after a failed save goes straight to the next one the server rejected.
@@ -408,26 +355,23 @@ export default function Measure() {
 
   const onBack = () => {
     if (saving) return;
-    if (step === "model") navigation.goBack();
-    else if (step === "prep") setStep("model");
+    if (step === "prep") navigation.goBack();
     else if (siteIndex === 0) setStep("prep");
     else setSiteIndex(siteIndex - 1);
   };
 
   const label =
-    step === "model"
-      ? "Start measuring"
-      : step === "prep"
-        ? "I’m ready — start measuring"
-        : !willSave
-          ? siteIndex === WEIGHT_INDEX - 1
-            ? "Next: weight"
-            : "Next site"
-          : saveError
-            ? "Try again"
-            : isBaseline
-              ? "Save baseline"
-              : "Save measurements";
+    step === "prep"
+      ? "I’m ready — start measuring"
+      : !willSave
+        ? siteIndex === WEIGHT_INDEX - 1
+          ? "Next: weight"
+          : "Next site"
+        : saveError
+          ? "Try again"
+          : isBaseline
+            ? "Save baseline"
+            : "Save measurements";
 
   return (
     <ScreenScaffold
@@ -475,8 +419,7 @@ export default function Measure() {
         </>
       }
     >
-      {step === "model" && <ModelStep model={model} onPick={setPicked} optional={!!answers && !isWeightManagement(answers)} />}
-      {step === "prep" && <PrepStep />}
+      {step === "prep" && <PrepStep optional={!!answers && !isWeightManagement(answers)} />}
       {step === "sites" && (
         <StopStep
           key={stop.id}

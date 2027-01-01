@@ -1,4 +1,4 @@
-import { Ctx, missingFields, steps, visibleFields, visibleSteps } from "../questionnaire";
+import { Ctx, missingFields, steps, visibleFields, visibleSteps, withoutInapplicable } from "../questionnaire";
 import { emptyAnswers, QuestionnaireAnswers } from "../../services/questionnaire";
 
 const ctx = (a: Partial<QuestionnaireAnswers>, age: number | null = 34): Ctx => ({
@@ -32,6 +32,36 @@ test("pregnancy details replace period questions for a pregnant woman", () => {
   const notPregnant = keys(ctx({ sex: "female", currentlyPregnant: false }));
   expect(notPregnant).toContain("cycle");
   expect(notPregnant).not.toContain("pregnancy");
+});
+
+const PREGNANCY_STEPS = ["pregnant", "pregnancy", "pregnancyCare", "children"];
+
+test.each([12, 17, 51, 70])("a girl or older woman of %i is never asked about pregnancy", (age) => {
+  const c = ctx({ sex: "female", currentlyPregnant: true }, age);
+  expect(keys(c).filter((k) => PREGNANCY_STEPS.includes(k))).toEqual([]);
+  expect(keys(c)).toContain("cycle");
+  expect(options(c, "need", "programNeed")).not.toContain("pregnancy");
+  expect(options(c, "need", "programNeed")).not.toContain("post_pregnancy");
+});
+
+test.each([18, 50, null])("a woman of %s is asked about pregnancy, unless the programme is for her child", (age) => {
+  expect(keys(ctx({ sex: "female" }, age))).toEqual(expect.arrayContaining(["pregnant", "children"]));
+  expect(keys(ctx({ sex: "female", programNeed: "child" }, age)).filter((k) => PREGNANCY_STEPS.includes(k))).toEqual([]);
+});
+
+test("saved answers that can't apply are cleared", () => {
+  const saved: Partial<QuestionnaireAnswers> = {
+    programNeed: "pregnancy", currentlyPregnant: true, cycleRegularity: "regular", childrenCount: 2, medicalConditions: ["pcod", "asthma"],
+  };
+  expect(withoutInapplicable(ctx({ ...saved, sex: "male" }))).toMatchObject({
+    programNeed: null, currentlyPregnant: null, cycleRegularity: null, childrenCount: null, medicalConditions: ["asthma"],
+  });
+  // Her childbirth history still holds.
+  expect(withoutInapplicable(ctx({ ...saved, sex: "female" }, 65))).toMatchObject({ programNeed: null, currentlyPregnant: null, childrenCount: 2 });
+  const applies = ctx({ ...saved, sex: "female" });
+  expect(withoutInapplicable(applies)).toEqual(applies.a);
+  const unknown = ctx({ ...saved, sex: null });
+  expect(withoutInapplicable(unknown)).toEqual(unknown.a);
 });
 
 test("menopause is only offered from 35", () => {

@@ -9,7 +9,7 @@ import AccountButton from "../components/AccountButton";
 import ResourceState from "../components/ResourceState";
 import { BackButton, Body, Heading } from "../components/Primitives";
 import { FieldView } from "../components/questionnaire/Fields";
-import { Ctx, missingFields, sections, setPath, Step, Uploads, visibleFields, visibleSteps } from "../data/questionnaire";
+import { Ctx, missingFields, sections, setPath, Step, Uploads, visibleFields, visibleSteps, withoutInapplicable } from "../data/questionnaire";
 import {
   isWeightManagement,
   ProgramNeed,
@@ -21,6 +21,7 @@ import {
 } from "../services/questionnaire";
 import { useProgrammeStatus } from "../services/journey";
 import { userMessage } from "../services/http";
+import { registeredSexOf } from "../services/user";
 import { useAuth } from "../state/Auth";
 import { useAppState } from "../state/AppState";
 import { RootNav } from "../navigation/types";
@@ -77,19 +78,21 @@ function Form({ initial }: { initial: QuestionnaireState }) {
   const editing = !!initial.submittedAt;
 
   // Sex given at registration isn't asked again.
-  const registeredSex = user?.gender === "female" || user?.gender === "male" ? user.gender : null;
+  const registeredSex = registeredSexOf(user);
+  const firstName = user?.firstName ?? "there";
+  const age = ageFrom(user?.dateOfBirth);
+  const withSex = (a: QuestionnaireAnswers) => (registeredSex ? { ...a, sex: registeredSex } : a);
   const [answers, setAnswers] = useState<QuestionnaireAnswers>(() => {
-    let a = initial.answers;
-    if (!a.sex && registeredSex) a = { ...a, sex: registeredSex };
+    let a = withSex(initial.answers);
     const fromProgramme = programme?.programmeId ? NEED_FOR_PROGRAMME[programme.programmeId] : undefined;
     if (!a.programNeed && fromProgramme) {
       a = { ...a, programNeed: fromProgramme.need, programNeedDetail: a.programNeedDetail || fromProgramme.detail || "" };
       a = withDerived(a, "programNeed");
     }
-    return a;
+    return withoutInapplicable({ a, firstName, age });
   });
 
-  const ctx: Ctx = { a: answers, firstName: user?.firstName ?? "there", age: ageFrom(user?.dateOfBirth) };
+  const ctx: Ctx = { a: withSex(answers), firstName, age };
   const askSex = !registeredSex;
   const list = visibleSteps(ctx, askSex);
 
@@ -140,9 +143,12 @@ function Form({ initial }: { initial: QuestionnaireState }) {
 
   const goTo = (i: number) => setStepKey(list[Math.min(Math.max(i, 0), list.length - 1)].key);
 
-  const next = async (a = answers) => {
+  const next = async (latest = answers) => {
     if (autoAdvance.current) clearTimeout(autoAdvance.current);
     if (uploading) return;
+    // Changing gender or goal can make earlier answers inapplicable.
+    const a = withoutInapplicable({ ...ctx, a: withSex(latest) });
+    setAnswers(a);
     if (missingFields(step, { ...ctx, a }, uploads).length > 0) return;
     if (!isLast) {
       save(a);
@@ -153,7 +159,7 @@ function Form({ initial }: { initial: QuestionnaireState }) {
       return;
     }
     // Answers saved before every question was required can leave gaps further back.
-    const gap = list.find((s) => missingFields(s, { ...ctx, a }, uploads).length > 0);
+    const gap = visibleSteps({ ...ctx, a }, askSex).find((s) => missingFields(s, { ...ctx, a }, uploads).length > 0);
     if (gap) {
       toast.show("Please answer this one before sending");
       setStepKey(gap.key);

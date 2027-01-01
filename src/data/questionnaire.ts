@@ -76,6 +76,12 @@ export const sections: Section[] = [
 
 const female = (c: Ctx) => c.a.sex === "female";
 const isAdult = (c: Ctx) => c.age == null || c.age >= 18;
+/** Pregnancy is only raised with women of these ages (or whose age we don't know). */
+export const PREGNANCY_AGES = { min: 18, max: 50 };
+const childbearing = (c: Ctx) => female(c) && (c.age == null || (c.age >= PREGNANCY_AGES.min && c.age <= PREGNANCY_AGES.max));
+/** Nor when the programme is for the member's child. */
+const asksPregnancy = (c: Ctx) => childbearing(c) && c.a.programNeed !== "child";
+const isPregnant = (c: Ctx) => asksPregnancy(c) && c.a.currentlyPregnant === true;
 const of = (c: Ctx, path: string) => getPath(c.a, path);
 const includes = (path: string, id: string) => (c: Ctx) => ((of(c, path) as string[]) ?? []).includes(id);
 const NONE = ["None"];
@@ -111,8 +117,8 @@ export const steps: Step[] = [
         options: [
           { id: "weight_loss", label: "Weight loss" },
           { id: "weight_gain", label: "Weight gain" },
-          { id: "pregnancy", label: "Pregnancy", when: female },
-          { id: "post_pregnancy", label: "Post-pregnancy weight loss", when: female },
+          { id: "pregnancy", label: "Pregnancy", when: childbearing },
+          { id: "post_pregnancy", label: "Post-pregnancy weight loss", when: childbearing },
           { id: "pcod", label: "PCOD", when: female },
           { id: "medical", label: "A medical condition" },
           { id: "child", label: "My child", sub: "Athletic performance or better growth" },
@@ -381,14 +387,14 @@ export const steps: Step[] = [
     key: "pregnant",
     section: "women",
     heading: () => "Are you pregnant right now?",
-    when: (c) => female(c) && isAdult(c),
+    when: asksPregnancy,
     fields: [{ type: "yesNo", field: "currentlyPregnant" }],
   },
   {
     key: "pregnancy",
     section: "women",
     heading: () => "Congratulations! Tell us about your pregnancy",
-    when: (c) => female(c) && c.a.currentlyPregnant === true,
+    when: isPregnant,
     fields: [
       { type: "choice", field: "pregnancy.conception", label: "Conception", columns: 2, options: [{ id: "natural", label: "Natural" }, { id: "ivf", label: "IVF" }] },
       { type: "choice", field: "pregnancy.trimester", label: "Current trimester", columns: 3, numeric: true, options: [{ id: "1", label: "First" }, { id: "2", label: "Second" }, { id: "3", label: "Third" }] },
@@ -399,7 +405,7 @@ export const steps: Step[] = [
     key: "pregnancyCare",
     section: "women",
     heading: () => "How is the pregnancy going?",
-    when: (c) => female(c) && c.a.currentlyPregnant === true,
+    when: isPregnant,
     fields: [
       { type: "text", field: "pregnancy.tasteAversions", label: "Any taste aversions", placeholder: "Can't stand the smell of tea…", quick: NONE },
       { type: "text", field: "pregnancy.complications", label: "Any complications right now", placeholder: "Gestational diabetes, low placenta…", quick: NONE, multiline: true },
@@ -410,7 +416,7 @@ export const steps: Step[] = [
     key: "cycle",
     section: "women",
     heading: () => "About your periods",
-    when: (c) => female(c) && c.a.currentlyPregnant !== true && (c.age == null || c.age >= 10),
+    when: (c) => female(c) && !isPregnant(c) && (c.age == null || c.age >= 10),
     fields: [
       {
         type: "choice",
@@ -448,7 +454,7 @@ export const steps: Step[] = [
     key: "children",
     section: "women",
     heading: () => "Do you have children?",
-    when: (c) => female(c) && isAdult(c),
+    when: asksPregnancy,
     fields: [
       { type: "stepper", field: "childrenCount", label: "Number of children", unit: "", step: 1, min: 0, max: 10 },
       { type: "text", field: "lastChildbirth", label: "When was your last delivery?", placeholder: "June 2024", when: (c) => (c.a.childrenCount ?? 0) > 0 },
@@ -618,9 +624,9 @@ export const steps: Step[] = [
     key: "weightEvent",
     section: "weight",
     heading: (c) => `Is there an event you link to your weight ${c.a.programNeed === "weight_gain" ? "loss" : "gain"}?`,
-    help: "A pregnancy, a new job, an illness, a move, a loss…",
+    help: "A new job, an illness, a move, a loss…",
     when: (c) => isWeightManagement(c.a),
-    fields: [{ type: "text", field: "weightEvent", placeholder: "Gained 8 kg after my second child", multiline: true, quick: ["Nothing in particular"] }],
+    fields: [{ type: "text", field: "weightEvent", placeholder: "Gained 8 kg after changing jobs", multiline: true, quick: ["Nothing in particular"] }],
   },
 
   /* ---------- sleep ---------- */
@@ -667,6 +673,34 @@ export const steps: Step[] = [
 export function fieldLabel(field: Field, c: Ctx): string | undefined {
   if (field.field === "weightGoalKg") return `How many kg would you like to ${c.a.programNeed === "weight_gain" ? "gain" : "lose"}?`;
   return field.label;
+}
+
+/**
+ * Clears women's-health answers that can't apply to this member, e.g. saved before their gender
+ * was known. Their questions are hidden, so the member couldn't correct them, yet the clinic
+ * would still see them. An older woman's childbirth history is kept: it's still true.
+ */
+export function withoutInapplicable(c: Ctx): QuestionnaireAnswers {
+  let a = c.a;
+  if (!a.sex) return a;
+  if (!asksPregnancy(c)) a = { ...a, currentlyPregnant: null, pregnancy: null };
+  const need = a.programNeed;
+  if ((!childbearing(c) && (need === "pregnancy" || need === "post_pregnancy")) || (!female(c) && need === "pcod")) {
+    a = { ...a, programNeed: null };
+  }
+  if (!female(c)) {
+    a = {
+      ...a,
+      cycleRegularity: null,
+      cycleFlow: null,
+      cycleDurationDays: "",
+      childrenCount: null,
+      lastChildbirth: "",
+      deliveryTypes: [],
+      medicalConditions: a.medicalConditions.filter((m) => m !== "pcod"),
+    };
+  }
+  return a;
 }
 
 /** The steps that apply to this member, in order. */

@@ -3,8 +3,7 @@ name: Build NuFit Android Release APK
 on:
   push:
     branches:
-      #- master
-      - avi-flow-changes
+      - master
   workflow_dispatch:
 
 jobs:

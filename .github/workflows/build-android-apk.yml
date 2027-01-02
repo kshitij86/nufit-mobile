@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - master
-      # - avi-flow-changes
   workflow_dispatch:
 
 jobs:
